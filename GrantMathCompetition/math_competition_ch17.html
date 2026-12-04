@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grant Math Competition - Chapter 17</title>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;padding:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff;max-width:700px;margin:0 auto;}
+.title-hd{text-align:center;font-size:1.5rem;font-weight:800;color:#1D9E75;padding:10px 0 2px;}
+.instruction{text-align:center;font-size:0.88rem;color:#555;padding:6px 12px 10px;background:#fff;}
+#qzAttemptsBar{text-align:center;font-size:0.8rem;color:#888;margin-bottom:6px;}
+#qzAttemptsBar span{font-weight:700;color:#185FA5;margin-left:4px;}
+
+.timer-bar{background:#fff;border-bottom:1px solid #d0dce8;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+.timer-setup{display:flex;align-items:center;gap:8px;font-size:0.85rem;color:#444;}
+.timer-setup label{font-weight:700;}
+.timer-setup input[type="number"]{width:56px;padding:5px 6px;border:1.5px solid #d0dce8;border-radius:6px;font-size:0.9rem;text-align:center;}
+.timer-start-btn{background:#185FA5;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:0.85rem;font-weight:700;cursor:pointer;}
+.timer-start-btn:active{opacity:0.8;}
+.timer-running{display:flex;align-items:center;gap:8px;}
+.timer-label{font-size:0.78rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.02em;}
+.timer-display{font-size:1.1rem;font-weight:900;color:#185FA5;font-family:'Courier New',monospace;letter-spacing:0.02em;}
+.timer-display.warn{color:#f5a623;}
+.timer-display.danger{color:#E24B4A;}
+.timer-pause-btn{background:#e8edf4;color:#185FA5;border:1.5px solid #185FA5;border-radius:6px;padding:5px 12px;font-size:0.8rem;font-weight:700;cursor:pointer;}
+
+.q-tag{display:inline-block;background:#1D9E75;color:#fff;border-radius:14px;padding:3px 12px;font-size:0.78rem;margin-bottom:8px;}
+.q-num{font-size:0.82rem;color:#888;margin-bottom:4px;}
+.passage-box{background:#f0f4ff;border-left:4px solid #185FA5;border-radius:8px;padding:12px 14px;margin-bottom:12px;font-size:0.92rem;color:#222;line-height:1.65;}
+.context-box{background:#f0f4ff;border-left:4px solid #185FA5;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:0.92rem;color:#222;line-height:1.6;}
+.q-text{font-size:1.05rem;font-weight:700;color:#111;margin-bottom:14px;line-height:1.5;}
+.opt-btn{display:block;width:100%;padding:12px 14px;margin:6px 0;border:2px solid transparent;border-radius:10px;background:#e8edf4;color:#111;font-size:0.95rem;text-align:left;cursor:pointer;}
+.opt-btn.correct{background:#E1F5EE;border-color:#1D9E75;color:#085041;}
+.opt-btn.wrong{background:#FCEBEB;border-color:#E24B4A;color:#501313;}
+.opt-btn:disabled{cursor:default;}
+.exp-box{background:#fff8e1;border-left:4px solid #f5a623;border-radius:8px;padding:10px 14px;margin-top:10px;font-size:0.88rem;color:#444;display:none;white-space:pre-line;}
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
+.nav-btn{padding:10px 22px;border-radius:20px;border:none;cursor:pointer;font-size:0.93rem;font-weight:600;}
+.prev-btn{background:#e8edf4;color:#1D9E75;}
+.next-btn{background:#1D9E75;color:#fff;}
+.prog-track{background:#d7dde6;border-radius:3px;height:6px;flex:1;margin:0 10px;}
+.prog-fill{background:#185FA5;border-radius:3px;height:6px;width:0%;transition:width 0.2s;}
+#dot-panel{display:none;max-height:170px;overflow-y:auto;padding:8px;background:#f5f7fa;border-radius:8px;margin-bottom:8px;}
+.dot{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-size:11px;cursor:pointer;margin:2px;color:#fff;}
+.results-card{background:#f5f7fa;border-radius:10px;padding:14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;padding:24px;border-radius:16px;max-width:340px;margin:20px;text-align:center;}
+
+.fr{display:inline-block;vertical-align:middle;text-align:center;font-style:italic;}
+.fr .fn,.fr .fd{display:block;font-size:0.78em;line-height:1.25;padding:0 3px;}
+.fr .fb{display:block;border-top:1.5px solid currentColor;min-width:14px;}
+.mblock{text-align:center;margin:10px 0;font-size:1.05em;font-style:italic;line-height:2;}
+.radical{display:inline-flex;align-items:center;vertical-align:middle;}
+.radical-index{font-size:0.65em;align-self:flex-start;margin-right:1px;line-height:1;}
+.radical-symbol{display:inline-flex;align-items:stretch;}
+.radical-symbol::before{content:"\221A";font-size:1.15em;line-height:1;position:relative;top:2px;}
+.radical-content{border-top:2.5px solid currentColor;padding:1px 4px 1px 2px;display:inline-block;line-height:1.3;}
+.matrix-table{display:inline-table;vertical-align:middle;border-left:2.5px solid #111;border-right:2.5px solid #111;padding:2px 4px;margin:0 4px;border-collapse:collapse;}
+.matrix-table td{padding:3px 10px;text-align:center;font-style:italic;font-size:1.02em;}
+.matrix-label{font-style:italic;font-weight:700;}
+  /* textbook typeface (2026-09-23): Charter-family serif, upright numerals, italic variables */
+  body, button, .opt-btn, .q-text, .exp-box, .passage-box { font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, 'Times New Roman', serif; }
+  .q-text { font-weight: 400; font-size: 1.12rem; }
+  .opt-btn { font-size: 1.02rem; }
+  .q-text i, .opt-btn i, .exp-box i { font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="title-hd">Grant Math Competition - Chapter 17</div>
+<div class="instruction">Choose the correct answer for each problem.</div>
+<div id="qzAttemptsBar">Total Attempts:<span id="qzAttemptsCount">0</span></div>
+
+<div class="timer-bar" id="timerBar">
+  <div class="timer-setup" id="timerSetup">
+    <label for="timerMinutesInput">Set Time Limit:</label>
+    <input type="number" id="timerMinutesInput" min="1" max="180" value="20"> min
+    <button class="timer-start-btn" onclick="startTimer()">Start</button>
+  </div>
+  <div class="timer-running" id="timerRunning" style="display:none;">
+    <span class="timer-label">Time Left</span>
+    <span class="timer-display" id="timerDisplay">20:00</span>
+  </div>
+</div>
+
+<div id="nav-bar" style="display:flex;align-items:center;gap:8px;margin:10px 0;">
+  <span id="nav-count" style="font-size:13px;white-space:nowrap;color:#555;">0 / N</span>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+  <button onclick="toggleJump()" id="jump-btn" style="font-size:12px;padding:4px 10px;border:1px solid #185FA5;border-radius:14px;background:#fff;color:#185FA5;cursor:pointer;white-space:nowrap;">Jump &#9662;</button>
+</div>
+<div id="dot-panel"></div>
+
+<div id="quizArea" style="display:none;">
+  <div><span class="q-tag" id="q-tag-label"></span></div>
+  <div class="q-num" id="q-num"></div>
+  <div class="passage-box" id="passage-box" style="display:none;"></div>
+  <div class="context-box" id="context-box" style="display:none;"></div>
+  <div class="q-text" id="q-text"></div>
+  <div id="opts-area"></div>
+  <div class="exp-box" id="exp-box"></div>
+  <div class="nav-row">
+    <button class="nav-btn prev-btn" onclick="go(-1)">Prev</button>
+    <button class="nav-btn next-btn" id="next-btn" onclick="go(1)">Next</button>
+  </div>
+</div>
+
+<div id="resultsArea" style="display:none;">
+  <h2 style="text-align:center;color:#1D9E75;margin:16px 0 8px;">Results</h2>
+  <div id="results-summary" style="text-align:center;font-size:1.1rem;margin-bottom:14px;"></div>
+  <div id="results-cards"></div>
+  <button onclick="retryWrong()" style="display:block;width:100%;padding:13px;background:#1D9E75;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;margin-bottom:12px;">Retry Wrong Ones</button>
+  <button onclick="copyRes()" style="display:block;width:100%;padding:13px;background:#185FA5;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;margin-bottom:12px;">Copy All Results</button>
+  <button onclick="openFreshModalOriginal()" style="display:block;width:100%;padding:13px;background:#e8edf4;color:#111;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer;margin-bottom:12px;">Start Fresh (Original Order)</button>
+  <button onclick="openFreshModalRandom()" style="display:block;width:100%;padding:13px;background:#e8edf4;color:#111;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer;">Start Fresh (Random Order)</button>
+</div>
+
+<div class="modal-overlay" id="freshModal">
+  <div class="modal-box">
+    <h3 id="freshModalTitle" style="margin:0 0 10px;color:#185FA5;font-size:1.05rem;">Start Fresh?</h3>
+    <p id="freshModalText" style="font-size:0.95rem;color:#444;margin:0 0 16px;">All progress will be lost.</p>
+    <button onclick="confirmFresh()" style="background:#E24B4A;color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:0.95rem;cursor:pointer;margin-right:8px;">Yes, Start Fresh</button>
+    <button onclick="closeFreshModal()" style="background:#e8edf4;color:#111;border:none;padding:11px 22px;border-radius:8px;font-size:0.95rem;cursor:pointer;">Cancel</button>
+  </div>
+</div>
+
+<script>
+(function(){
+
+var QUIZ_KEY = 'quiz_grantmathcomp_ch17_20_20261203_v1';
+var ATT_KEY  = 'quiz_grantmathcomp_ch17_20_att_20261203_v1';
+var ORDER_KEY = 'quiz_grantmathcomp_ch17_20_20261203_v1_order_v1';
+var QUIZ_LABEL = 'Grant Math Competition - Chapter 17 - Results';
+
+function fr(n, d) {
+  return '<span class="fr"><span class="fn">'+n+'</span><span class="fb"></span><span class="fd">'+d+'</span></span>';
+}
+function mx(w, n, d) {
+  return w+'&thinsp;'+fr(n,d);
+}
+function R(idx, inner) {
+  var i = idx ? '<span class="radical-index">'+idx+'</span>' : '';
+  return '<span class="radical">'+i+
+         '<span class="radical-symbol">'+
+           '<span class="radical-content">'+inner+'</span>'+
+         '</span></span>';
+}
+function mat(rows) {
+  var html = '<table class="matrix-table"><tbody>';
+  for (var r=0;r<rows.length;r++){
+    html += '<tr>';
+    for (var c=0;c<rows[r].length;c++){ html += '<td>'+rows[r][c]+'</td>'; }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  return html;
+}
+
+var RAW_QUESTIONS = [{"q": "What are the three angles of an equilateral triangle?", "opts": ["60&deg;, 60&deg;, 60&deg;", "90&deg;, 45&deg;, 45&deg;", "45&deg;, 45&deg;, 45&deg;", "60&deg;, 60&deg;, 90&deg;"], "ci": 0, "exp": "All three angles of an equilateral triangle are equal, and the angles of any triangle add up to 180&deg;. So each angle is 180&deg; &divide; 3 = 60&deg;."}, {"q": "Find the perimeter of an equilateral triangle with side length 7.", "opts": ["21", "14", "49", "28"], "ci": 0, "exp": "An equilateral triangle has 3 equal sides, so the perimeter is 3 &times; 7 = 21. 28 would be the perimeter of a square with side 7, and 49 is 7 &times; 7."}, {"q": "One of a right triangle&rsquo;s angles is 32&deg;. What are the measures of its other two angles?", "opts": ["58&deg;, 90&deg;", "68&deg;, 80&deg;", "32&deg;, 116&deg;", "58&deg;, 32&deg;"], "ci": 0, "exp": "A right triangle has a 90&deg; angle. The three angles add up to 180&deg;, so the last angle is 180&deg; &minus; 90&deg; &minus; 32&deg; = 58&deg;. The other two angles are 58&deg; and 90&deg;."}, {"q": "Find the side length of an equilateral triangle with perimeter 93.", "opts": ["31", "23.25", "46.5", "90"], "ci": 0, "exp": "The 3 sides are equal, so each side is 93 &divide; 3 = 31. Dividing by 4 (23.25) would be for a square, and dividing by 2 (46.5) mixes up the number of sides."}, {"q": "Find the perimeter of a scalene triangle with side lengths: 3, 5 and 7.", "opts": ["15", "105", "21", "12"], "ci": 0, "exp": "The perimeter is the sum of all the sides: 3 + 5 + 7 = 15. 105 multiplies the sides instead of adding them."}, {"q": "One of the base angles of an isosceles triangle is 64&deg;. What are the other two angles?", "opts": ["64&deg;, 52&deg;", "58&deg;, 58&deg;", "64&deg;, 116&deg;", "116&deg;, 26&deg;"], "ci": 0, "exp": "In an isosceles triangle the two base angles are equal, so the other base angle is also 64&deg;. The vertex angle is 180&deg; &minus; 64&deg; &minus; 64&deg; = 52&deg;. 58&deg; and 58&deg; would treat 64&deg; as the vertex angle, but the problem says it is a base angle."}, {"q": "Find the perimeter of a square with side length 13.", "opts": ["52", "169", "39", "26"], "ci": 0, "exp": "A square has 4 equal sides, so the perimeter is 4 &times; 13 = 52. 169 = 13 &times; 13 is the area, not the perimeter."}, {"q": "What are the measurements of all four angles of a square?", "opts": ["90&deg;, 90&deg;, 90&deg;, 90&deg;", "60&deg;, 60&deg;, 60&deg;, 60&deg;", "45&deg;, 45&deg;, 45&deg;, 45&deg;", "90&deg;, 90&deg;, 45&deg;, 45&deg;"], "ci": 0, "exp": "Every angle of a square is a right angle, 90&deg;. Check: the angles of any quadrilateral add up to 360&deg;, and 4 &times; 90&deg; = 360&deg;."}, {"q": "Find all of the side lengths of a square with perimeter 104.", "opts": ["26, 26, 26, 26", "52, 52, 52, 52", "34, 34, 34, 34", "13, 13, 13, 13"], "ci": 0, "exp": "All 4 sides of a square are equal, so each side is 104 &divide; 4 = 26. 52 divides by 2 instead of 4, and 13 divides by 8."}, {"q": "A square has the same perimeter as an equilateral triangle. If the side length of the triangle is 24, what is the side length of the square?", "opts": ["18", "24", "32", "72"], "ci": 0, "exp": "The triangle&rsquo;s perimeter is 3 &times; 24 = 72. The square has the same perimeter, so its side is 72 &divide; 4 = 18. 72 is the perimeter itself, and 32 comes from 24 &times; 4 &divide; 3 (mixing up which shape has 3 sides)."}, {"q": "Two equal angles are supplementary. Find one of the two angles.", "opts": ["90&deg;", "45&deg;", "180&deg;", "60&deg;"], "ci": 0, "exp": "Supplementary angles add up to 180&deg;. Two equal angles: 180&deg; &divide; 2 = 90&deg;. 45&deg; is the answer for complementary angles (which add up to 90&deg;)."}, {"q": "A quadrilateral has a perimeter 80 and three of its sides have lengths 21, 25 and 18. What is the fourth side length?", "opts": ["16", "64", "20", "26"], "ci": 0, "exp": "The three known sides add up to 21 + 25 + 18 = 64. The fourth side is 80 &minus; 64 = 16. 64 is the sum of the three sides, and 20 is 80 &divide; 4 (only true if all sides were equal)."}, {"q": "Find all of the side lengths of a rhombus with perimeter 56.", "opts": ["14, 14, 14, 14", "28, 28, 28, 28", "14, 14, 28, 28", "7, 7, 7, 7"], "ci": 0, "exp": "All 4 sides of a rhombus are equal, so each side is 56 &divide; 4 = 14. 14, 14, 28, 28 treats the rhombus like a rectangle with two different side lengths."}, {"q": "Two equal angles are complementary. Find one of the two angles.", "opts": ["45&deg;", "90&deg;", "30&deg;", "60&deg;"], "ci": 0, "exp": "Complementary angles add up to 90&deg;. Two equal angles: 90&deg; &divide; 2 = 45&deg;. 90&deg; is the answer for supplementary angles."}, {"q": "If one of a rhombus&rsquo; angles is 23&deg;, find the other three angles.", "opts": ["23&deg;, 157&deg;, 157&deg;", "23&deg;, 67&deg;, 67&deg;", "157&deg;, 157&deg;, 157&deg;", "23&deg;, 23&deg;, 157&deg;"], "ci": 0, "exp": "In a rhombus, opposite angles are equal and neighboring angles add up to 180&deg;. So the opposite angle is 23&deg;, and the other two are 180&deg; &minus; 23&deg; = 157&deg; each. Check: 23 + 23 + 157 + 157 = 360. 67&deg; uses 90&deg; instead of 180&deg;."}, {"q": "Find the length of a rectangle if the perimeter is 84 and the width is 13.", "opts": ["29", "71", "58", "42"], "ci": 0, "exp": "Perimeter = 2 &times; (length + width), so length + width = 84 &divide; 2 = 42. Length = 42 &minus; 13 = 29. 71 subtracts 13 from 84 without halving, and 58 = 84 &minus; 2 &times; 13 is the total of the two lengths, not one length."}, {"q": "A parallelogram, a square and an equilateral triangle have the same perimeter. If the 2 different side lengths of the parallelogram are 84 and 120, what is the sum of the side length of the square and the side length of the equilateral triangle?", "opts": ["238", "119", "204", "170"], "ci": 0, "exp": "Parallelogram perimeter = 2 &times; (84 + 120) = 408. Square side = 408 &divide; 4 = 102. Triangle side = 408 &divide; 3 = 136. Sum = 102 + 136 = 238. 119 uses 204 (84 + 120, forgetting to double) as the perimeter: 51 + 68 = 119."}, {"q": "The vertex angle of an isosceles triangle is 24&deg;. If the base angle of the isosceles triangle is the same as one of the angles in a rhombus, find all of the angles of the rhombus.", "opts": ["78&deg;, 102&deg;, 78&deg;, 102&deg;", "24&deg;, 156&deg;, 24&deg;, 156&deg;", "78&deg;, 78&deg;, 78&deg;, 78&deg;", "78&deg;, 12&deg;, 78&deg;, 12&deg;"], "ci": 0, "exp": "The base angles are equal: (180&deg; &minus; 24&deg;) &divide; 2 = 78&deg;. So the rhombus has a 78&deg; angle. Opposite angles of a rhombus are equal, and neighboring angles add up to 180&deg;, so the angles are 78&deg;, 102&deg;, 78&deg;, 102&deg;. 24&deg;, 156&deg; uses the vertex angle instead of the base angle, and 12&deg; uses 90&deg; instead of 180&deg;.", "tag": "Challenge", "tagColor": "#f5a623"}, {"q": "What is the supplement of the complement of the supplement of 148&deg;?", "opts": ["122&deg;", "58&deg;", "32&deg;", "148&deg;"], "ci": 0, "exp": "Work from the inside out. Supplement of 148&deg;: 180&deg; &minus; 148&deg; = 32&deg;. Complement of 32&deg;: 90&deg; &minus; 32&deg; = 58&deg;. Supplement of 58&deg;: 180&deg; &minus; 58&deg; = 122&deg;. 58&deg; stops one step early.", "tag": "Challenge", "tagColor": "#f5a623"}, {"q": "A rhombus and a rectangle have the same perimeter. The side lengths of the rectangle are 13 and 85. What are the side lengths of the rhombus?", "opts": ["49, 49, 49, 49", "98, 98, 98, 98", "13, 85, 13, 85", "24.5, 24.5, 24.5, 24.5"], "ci": 0, "exp": "Rectangle perimeter = 2 &times; (13 + 85) = 196. All 4 sides of a rhombus are equal, so each side is 196 &divide; 4 = 49. 98 = 13 + 85 is half the perimeter, and 13, 85, 13, 85 are the rectangle&rsquo;s sides, not a rhombus&rsquo;s."}];
+
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp=a[i]; a[i]=a[j]; a[j]=tmp;
+  }
+  return a;
+}
+function identityOrder(){ var o=[]; for(var i=0;i<RAW_QUESTIONS.length;i++) o.push(i); return o; }
+function isValidOrder(arr){
+  if(!Array.isArray(arr) || arr.length!==RAW_QUESTIONS.length) return false;
+  var sorted = arr.slice().sort(function(a,b){return a-b;});
+  for(var i=0;i<sorted.length;i++) if(sorted[i]!==i) return false;
+  return true;
+}
+function loadOrder(){
+  try{
+    var raw = localStorage.getItem(ORDER_KEY);
+    if(!raw) return null;
+    var arr = JSON.parse(raw);
+    if(!isValidOrder(arr)) throw new Error('bad order');
+    return arr;
+  }catch(e){ localStorage.removeItem(ORDER_KEY); return null; }
+}
+function saveOrder(order){ try{ localStorage.setItem(ORDER_KEY, JSON.stringify(order)); }catch(e){} }
+function buildQuestions(raw, order){
+  var out=[];
+  for(var i=0;i<order.length;i++) out.push(raw[order[i]]);
+  return out;
+}
+var currentOrder = loadOrder() || identityOrder();
+var qs = buildQuestions(RAW_QUESTIONS, currentOrder);
+var pendingFreshMode = 'original';
+
+var state = {};
+
+function loadState() {
+  try {
+    var s = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null');
+    if (s && typeof s.cur === 'number' && s.answers && s.shuffles) {
+      state = s;
+    } else {
+      resetState();
+    }
+  } catch(e) {
+    localStorage.removeItem(QUIZ_KEY);
+    resetState();
+  }
+}
+function resetState() {
+  state = { cur: 0, answers: {}, shuffles: {}, showResults: false, timerTotalSec: null, timerStartedAt: null };
+}
+function saveState() {
+  localStorage.setItem(QUIZ_KEY, JSON.stringify(state));
+}
+
+function getShuffle(i) {
+  if (!state.shuffles[i]) {
+    var a = [0, 1, 2, 3];
+    for (var k = 3; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var t = a[k]; a[k] = a[j]; a[j] = t;
+    }
+    state.shuffles[i] = a;
+  }
+  return state.shuffles[i];
+}
+function getCSI(i) {
+  return getShuffle(i).indexOf(qs[i].ci);
+}
+
+function loadAttempts() {
+  return parseInt(localStorage.getItem(ATT_KEY) || '0', 10);
+}
+function renderAttempts(){
+  document.getElementById('qzAttemptsCount').textContent = loadAttempts();
+}
+
+var timerInterval = null;
+function formatTime(sec) {
+  sec = Math.max(0, Math.round(sec));
+  var m = Math.floor(sec / 60);
+  var s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+function renderTimer() {
+  var setupEl = document.getElementById('timerSetup');
+  var runningEl = document.getElementById('timerRunning');
+  var displayEl = document.getElementById('timerDisplay');
+  if (!state.timerStartedAt) { setupEl.style.display = 'flex'; runningEl.style.display = 'none'; return; }
+  setupEl.style.display = 'none'; runningEl.style.display = 'flex';
+  var elapsed = (Date.now() - state.timerStartedAt) / 1000;
+  var remaining = state.timerTotalSec - elapsed;
+  displayEl.classList.remove('warn', 'danger');
+  if (remaining <= 0) { displayEl.textContent = "Time's Up"; displayEl.classList.add('danger'); stopTimerInterval(); return; }
+  displayEl.textContent = formatTime(remaining);
+  if (remaining <= state.timerTotalSec * 0.1) displayEl.classList.add('danger');
+  else if (remaining <= state.timerTotalSec * 0.25) displayEl.classList.add('warn');
+}
+function startTimer() {
+  var input = document.getElementById('timerMinutesInput');
+  var minutes = parseFloat(input.value);
+  if (!minutes || minutes <= 0) minutes = 20;
+  state.timerTotalSec = Math.round(minutes * 60);
+  state.timerStartedAt = Date.now();
+  saveState();
+  renderTimer();
+  startTimerInterval();
+}
+function startTimerInterval() { stopTimerInterval(); timerInterval = setInterval(renderTimer, 1000); }
+function stopTimerInterval() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+function resetTimerForRestart(){
+  state.timerTotalSec = null;
+  state.timerStartedAt = null;
+  stopTimerInterval();
+}
+
+function updateNav() {
+  var ans = Object.keys(state.answers).length;
+  document.getElementById('nav-count').textContent = ans + ' / ' + qs.length;
+  document.getElementById('prog-fill').style.width = (ans / qs.length * 100).toFixed(1) + '%';
+  renderDots();
+}
+function toggleJump() {
+  var p = document.getElementById('dot-panel');
+  var b = document.getElementById('jump-btn');
+  if (p.style.display === 'none' || !p.style.display) {
+    p.style.display = 'block'; b.innerHTML = 'Hide &#9652;'; renderDots();
+  } else {
+    p.style.display = 'none'; b.innerHTML = 'Jump &#9662;';
+  }
+}
+function renderDots() {
+  var p = document.getElementById('dot-panel');
+  if (p.style.display !== 'block') return;
+  var h = '';
+  for (var i = 0; i < qs.length; i++) {
+    var bg = state.answers[i] === undefined ? '#d7dde6'
+           : (state.answers[i] === getCSI(i) ? '#185FA5' : '#E24B4A');
+    h += '<span class="dot" style="background:' + bg + ';" onclick="goToQ(' + i + ')">' + (i + 1) + '</span>';
+  }
+  if (Object.keys(state.answers).length === qs.length) {
+    h += '<br><span onclick="showResults()" style="display:inline-block;margin-top:6px;background:#1D9E75;color:#fff;padding:4px 16px;border-radius:12px;font-size:0.82rem;cursor:pointer;">Results</span>';
+  }
+  p.innerHTML = h;
+}
+function goToQ(i) {
+  state.cur = i; state.showResults = false; saveState(); render();
+  document.getElementById('dot-panel').style.display = 'none';
+  document.getElementById('jump-btn').innerHTML = 'Jump &#9662;';
+}
+
+function showResults() {
+  state.showResults = true;
+  localStorage.setItem(ATT_KEY, loadAttempts() + 1);
+  saveState(); render();
+}
+
+function render() {
+  if (state.showResults) { renderResults(); renderAttempts(); renderTimer(); return; }
+  document.getElementById('quizArea').style.display = 'block';
+  document.getElementById('resultsArea').style.display = 'none';
+  updateNav();
+
+  var i = state.cur;
+  var q = qs[i];
+  var isLast = (i === qs.length - 1);
+
+  document.getElementById('q-num').textContent = 'Question ' + (i + 1) + ' of ' + qs.length;
+
+  var tagEl = document.getElementById('q-tag-label');
+  if (q.tag) { tagEl.style.display='inline-block'; tagEl.textContent = q.tag; tagEl.style.background = q.tagColor || '#1D9E75'; } else { tagEl.style.display='none'; }
+
+  var pb = document.getElementById('passage-box');
+  if (q.passage) { pb.style.display='block'; pb.innerHTML = q.passage; } else { pb.style.display='none'; }
+
+  var cb = document.getElementById('context-box');
+  if (q.context) { cb.style.display='block'; cb.innerHTML = q.context; } else { cb.style.display='none'; }
+
+  document.getElementById('q-text').innerHTML = q.q;
+
+  var sh = getShuffle(i);
+  var ans = state.answers[i];
+  var csi = getCSI(i);
+  var html = '';
+  for (var s = 0; s < 4; s++) {
+    var oi = sh[s];
+    var cls = 'opt-btn';
+    var dis = '';
+    if (ans !== undefined) {
+      dis = 'disabled';
+      if (s === csi) cls += ' correct';
+      else if (s === ans) cls += ' wrong';
+    }
+    html += '<button class="' + cls + '" ' + dis + ' onclick="pick(' + i + ',' + s + ')">' + q.opts[oi] + '</button>';
+  }
+  document.getElementById('opts-area').innerHTML = html;
+
+  var eb = document.getElementById('exp-box');
+  if (ans !== undefined && ans !== csi) {
+    eb.style.display = 'block';
+    eb.innerHTML = q.exp;
+  } else {
+    eb.style.display = 'none';
+  }
+
+  document.getElementById('next-btn').textContent = isLast ? 'See Results →' : 'Next';
+  document.querySelector('.prev-btn').disabled = (i === 0);
+  renderAttempts();
+  renderTimer();
+}
+
+function renderResults() {
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('resultsArea').style.display = 'block';
+  updateNav();
+
+  var c = 0, w = 0, sk = 0;
+  for (var i = 0; i < qs.length; i++) {
+    if (state.answers[i] === undefined) sk++;
+    else if (state.answers[i] === getCSI(i)) c++;
+    else w++;
+  }
+  document.getElementById('results-summary').innerHTML =
+    '<span style="color:#1D9E75;font-weight:700;">' + c + '</span> correct &nbsp;' +
+    '<span style="color:#E24B4A;font-weight:700;">' + w + '</span> wrong &nbsp;' +
+    '<span style="color:#888;font-weight:700;">' + sk + '</span> skipped';
+
+  var html = '';
+  for (var i = 0; i < qs.length; i++) {
+    var a = state.answers[i];
+    var label, bg, tc;
+    if (a === undefined)              { label = 'Skipped'; bg = '#d7dde6'; tc = '#555'; }
+    else if (a === getCSI(i))         { label = 'Correct'; bg = '#E1F5EE'; tc = '#085041'; }
+    else                              { label = 'Wrong';   bg = '#FCEBEB'; tc = '#501313'; }
+    html += '<div class="results-card" onclick="goToQ(' + i + ')">' +
+            '<span style="font-size:0.92rem;font-weight:600;color:#333;">Q' + (i+1) + '</span>' +
+            '<span style="padding:3px 12px;border-radius:12px;font-size:0.82rem;font-weight:600;background:' + bg + ';color:' + tc + ';">' + label + '</span>' +
+            '</div>';
+  }
+  document.getElementById('results-cards').innerHTML = html;
+}
+
+function pick(qi, si) {
+  if (state.answers[qi] !== undefined) return;
+  state.answers[qi] = si;
+  saveState(); render();
+}
+function go(dir) {
+  if (dir === 1 && state.cur === qs.length - 1) { showResults(); return; }
+  state.cur = Math.max(0, Math.min(qs.length - 1, state.cur + dir));
+  saveState(); render();
+}
+function retryWrong() {
+  var first = -1;
+  for (var i = 0; i < qs.length; i++) {
+    if (state.answers[i] !== undefined && state.answers[i] !== getCSI(i)) {
+      if (first === -1) first = i;
+      delete state.answers[i];
+    }
+  }
+  resetTimerForRestart();
+  if (first !== -1) {
+    state.cur = first; state.showResults = false; saveState(); render();
+  } else {
+    saveState(); render();
+  }
+}
+function copyRes() {
+  var lines = [QUIZ_LABEL];
+  for (var i = 0; i < qs.length; i++) {
+    var a = state.answers[i];
+    lines.push('Q' + (i + 1) + ': ' +
+      (a === undefined ? 'Skipped' : a === getCSI(i) ? 'Correct' : 'Wrong'));
+  }
+  var txt = lines.join('\n');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).catch(function() { fallbackCopy(txt); });
+  } else {
+    fallbackCopy(txt);
+  }
+}
+function fallbackCopy(txt) {
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+}
+
+function openFreshModal(mode){
+  pendingFreshMode = mode;
+  var titleEl = document.getElementById('freshModalTitle');
+  var textEl = document.getElementById('freshModalText');
+  if(mode==='random'){
+    titleEl.textContent = 'Start Fresh (Random Order)?';
+    textEl.textContent = 'Questions will be reshuffled into a new random order, and all progress will be cleared. This cannot be undone.';
+  } else {
+    titleEl.textContent = 'Start Fresh (Original Order)?';
+    textEl.textContent = 'Questions will return to their original order, and all progress will be cleared. This cannot be undone.';
+  }
+  document.getElementById('freshModal').classList.add('show');
+}
+function openFreshModalOriginal(){ openFreshModal('original'); }
+function openFreshModalRandom(){ openFreshModal('random'); }
+function closeFreshModal(){ document.getElementById('freshModal').classList.remove('show'); }
+function confirmFresh(){
+  currentOrder = (pendingFreshMode==='random') ? shuffle(identityOrder()) : identityOrder();
+  saveOrder(currentOrder);
+  qs = buildQuestions(RAW_QUESTIONS, currentOrder);
+  resetState();
+  resetTimerForRestart();
+  saveState();
+  closeFreshModal();
+  render();
+}
+
+window.pick = pick;
+window.go = go;
+window.goToQ = goToQ;
+window.toggleJump = toggleJump;
+window.retryWrong = retryWrong;
+window.copyRes = copyRes;
+window.openFreshModalOriginal = openFreshModalOriginal;
+window.openFreshModalRandom = openFreshModalRandom;
+window.closeFreshModal = closeFreshModal;
+window.confirmFresh = confirmFresh;
+window.showResults = showResults;
+window.startTimer = startTimer;
+
+loadState(); saveState(); render(); renderTimer(); renderAttempts();
+if (state.timerStartedAt) startTimerInterval();
+
+})();
+</script>
+</body>
+</html>
