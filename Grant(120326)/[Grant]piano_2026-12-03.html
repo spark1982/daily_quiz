@@ -1385,7 +1385,7 @@
   }
 
   // ---------- Keyboard ----------
-  function playTone(m, when, dur, gain) {
+  function playTone(m, when, dur, gain, hold) {
     try {
       ensureAudio();
       var t0 = when || audioCtx.currentTime, d = dur || 0.9, gv = gain || 0.25;
@@ -1393,8 +1393,14 @@
       osc.type = 'triangle'; osc.frequency.value = freqOf(m);
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(gv, t0 + 0.01);
+      if (hold) { /* listen-sustain 2026-12-05: keep the note at full volume until its bar ends, then a short release */
+        var rel = Math.min(0.08, d * 0.25);
+        g.gain.setValueAtTime(gv, t0 + Math.max(0.011, d - rel));
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      } else {
       g.gain.exponentialRampToValueAtTime(gv * 0.4, t0 + Math.max(0.05, d * 0.7));
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      }
       osc.connect(g); g.connect(audioCtx.destination);
       osc.start(t0); osc.stop(t0 + d + 0.02);
       return osc;
@@ -1466,8 +1472,8 @@
     var t0 = audioCtx.currentTime + 0.15, beat = BEAT_MS / 1000;
     EVENTS.forEach(function (e) {
       var at = t0 + e.t * beat;
-      if (e.rh) previewNodes.push(playTone(e.rh.m, at, Math.max(0.15, e.rh.d * beat * 0.95), 0.22));
-      if (e.lh) e.lh.notes.forEach(function (n) { previewNodes.push(playTone(n.m, at, Math.max(0.15, e.lh.d * beat * 0.95), 0.09)); });
+      if (e.rh) previewNodes.push(playTone(e.rh.m, at, Math.max(0.15, e.rh.d * beat), 0.22, true));
+      if (e.lh) e.lh.notes.forEach(function (n) { previewNodes.push(playTone(n.m, at, Math.max(0.15, e.lh.d * beat), 0.09, true)); });
     });
     // move the score along with the music
     var startMs = now();
