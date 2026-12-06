@@ -491,14 +491,32 @@
   // A note counts as heard only when its own lowest sound (the fundamental) is there,
   // plus at least one more harmonic. This stops right-hand notes, which share upper
   // harmonics with the left-hand chord, from being counted as the chord.
-  function notePresent(m) {
+  function notePresent(m, others) {
     var th = SENS[sens], f0 = freqOf(m), low = f0 < 200, strong = 0, fund = false;
     [1, 2, 3].forEach(function (h) {
       var pk = peakNear(f0 * h);
       var rel = (h === 1 && low) ? th.rel * 0.3 : th.rel;
       if (pk >= specBase * th.ratio && pk >= specMax * rel) { strong++; if (h === 1) fund = true; }
     });
-    return strong >= 2 && fund;
+    if (strong >= 2 && fund) return true;
+    // chord-soft-key 2026-12-06: in a chord, a softer key (often the left hand) can sit far below the
+    // loudest key. It also counts when at least two of its own harmonics (ones that no other key of the
+    // chord makes) stand out as clear peaks above the room noise.
+    if (!others || others.length < 2) return false;
+    var own = 0;
+    for (var h = 2; h <= 6; h++) {
+      var f = f0 * h;
+      if (f > 2500 || collides(f, others, m)) continue;
+      var pk2 = peakNear(f);
+      if (pk2 >= specBase * th.ratio * 1.5 && pk2 >= specMax * th.rel * 0.25 && clearPeak(f)) own++;
+    }
+    return own >= 2;
+  }
+  // a real peak at f: clearly higher than half a semitone (at least 2 frequency steps) either side
+  function clearPeak(f) {
+    var d = Math.max(f * (Math.pow(2, 0.5 / 12) - 1), binHz * 2);
+    var bin = function (x) { var k = Math.round(x / binHz); return k > 0 && k < mags.length ? mags[k] : 0; };
+    return peakNear(f) > Math.max(bin(f - d), bin(f + d)) * 2;
   }
 
   // ---------- Main loop ----------
@@ -611,18 +629,12 @@
     t.env.push(env); if (t.env.length > 40) t.env.shift();
     if (env > t.peak) t.peak = env;
     var gone = false;
-    // A held piano note gets quieter on its own and wobbles a little.
-    // A let-go note goes almost silent. So only call it "let go" when the sound
-    // drops a lot (about 15 dB) and stays down for 100 ms.
-    if (elapsed > 300 && t.env.length >= 15) {
-      var ref = 0;
-      for (var k = t.env.length - 15; k <= t.env.length - 8; k++) if (t.env[k] > ref) ref = t.env[k];
-      var dropped = env < ref * 0.18 && env < t.peak * 0.25;
-      t.low = dropped ? t.low + 1 : 0;
-      if (t.low >= 6) gone = true;
-    }
+    // hold-no-cut 2026-12-06: the mic cannot reliably tell a fading held note from a let-go key
+    // (the bar used to stop in the middle of a held note). The bar now always fills with time;
+    // it only stops early when the whole room has gone quiet for about 0.4 s.
+    // Playing the next key too early is still judged in stepSuccess ("Too fast").
     t.quiet = rms < SILENCE ? t.quiet + 1 : 0;
-    if (elapsed > 200 && t.quiet >= 5) gone = true;
+    if (elapsed > 300 && t.quiet >= 24) gone = true;
     if (gone) return fracOf(t, tnow - RELEASE_LAG) >= TOL ? 'ok' : 'short';
     return null;
   }
@@ -940,12 +952,12 @@
       attemptFrame++;
       var need = SENS[sens].need, all = true;
       exp.forEach(function (m) {
-        if (rms > SILENCE && notePresent(m)) heardCount[m] = (heardCount[m] || 0) + 1;
+        if (rms > SILENCE && notePresent(m, exp)) heardCount[m] = (heardCount[m] || 0) + 1;
         if ((heardCount[m] || 0) < need) all = false;
       });
       // In fast passages the child may already be on the next note by the time this one is confirmed
       var ahead = aheadNotes();
-      ahead.forEach(function (m) { if (rms > SILENCE && notePresent(m) && peaky(freqOf(m))) aheadCount[m] = (aheadCount[m] || 0) + 1; });
+      ahead.forEach(function (m) { if (rms > SILENCE && notePresent(m, exp.concat(ahead)) && peaky(freqOf(m))) aheadCount[m] = (aheadCount[m] || 0) + 1; });
       renderHeard(exp, heardCount);
       if (all) {
         var already = ahead.length && ahead.every(function (m) { return (aheadCount[m] || 0) >= need; });
