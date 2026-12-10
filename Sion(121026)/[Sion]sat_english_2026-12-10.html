@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[Sion] SAT English</title>
+<style>
+.q-position{font-size:0.85rem;font-weight:700;color:#185FA5;margin-bottom:8px;}
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: #f4f6fa; margin:0; padding: 20px 12px 60px; color:#1a1a2e; }
+  .quiz-wrap { max-width: 680px; margin: 0 auto; }
+  .quiz-title { font-size: 1.4rem; font-weight: 800; text-align:center; margin: 8px 0 2px; color:#111; }
+  .instruction { text-align:center; color:#555; font-size:0.92rem; margin-bottom: 14px; min-height: 0; }
+  .nav-bar { background:#fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .nav-summary { display:flex; align-items:center; gap:10px; }
+  #nav-count { font-weight:700; font-size:0.85rem; color:#333; white-space:nowrap; }
+  .progress-track { flex:1; height:6px; background:#d7dde6; border-radius:3px; overflow:hidden; }
+  .progress-fill { height:100%; width:0%; background:#185FA5; border-radius:3px; transition: width .2s; }
+  .jump-btn { background:#eef2f7; border:none; border-radius:8px; padding:6px 12px; font-size:0.8rem; font-weight:700; color:#185FA5; cursor:pointer; white-space:nowrap; }
+  .dots-panel { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .dot { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:700; cursor:pointer; background:#d7dde6; color:#555; border:none; }
+  .dot.answered-correct { background:#185FA5; color:#fff; }
+  .dot.answered-wrong { background:#E24B4A; color:#fff; }
+  .results-pill { display:inline-block; margin: 0 auto 14px; padding: 8px 20px; background:#1D9E75; color:#fff; border-radius:20px; font-weight:700; text-align:center; cursor:pointer; width:fit-content; }
+  .results-pill-wrap { text-align:center; }
+  .quiz-card, .results-card { background:#fff; border-radius: 14px; padding: 20px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); margin-bottom: 16px; }
+  .passage-box { background:#f5f7fa; border-left:4px solid #185FA5; border-radius:8px; padding:14px 16px; margin-bottom:16px; font-size:0.92rem; line-height:1.6; color:#222; }
+  .context-label { font-size:0.92rem; font-weight:600; color:#333; margin-bottom:8px; line-height:1.4; }
+  .context-box { background:#f5f7fa; border-left:4px solid #185FA5; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+  .tag-badge { display:inline-block; font-size:0.72rem; font-weight:700; color:#fff; padding:3px 10px; border-radius:12px; margin-bottom:10px; }
+  .q-text { font-size:1.05rem; font-weight:600; margin-bottom:16px; line-height:1.5; }
+  #options { display:flex; flex-direction:column; gap:10px; }
+  .opt-btn { text-align:left; padding:12px 14px; border-radius:10px; border:1.5px solid #d7dde6; background:#fafbfc; font-size:0.95rem; cursor:pointer; line-height:1.4; }
+  .opt-btn:hover { border-color:#185FA5; }
+  .opt-btn.selected-correct { background:#e6f4ec; border-color:#1D9E75; color:#0d6b3f; font-weight:700; }
+  .opt-btn.selected-wrong { background:#fbeaea; border-color:#E24B4A; color:#a52a2a; font-weight:700; }
+  .opt-btn.reveal-correct { background:#e6f4ec; border-color:#1D9E75; }
+  .opt-btn:disabled { cursor:default; }
+  .exp-box { margin-top:14px; background:#eef7f2; border-left:4px solid #1D9E75; border-radius:8px; padding:12px 14px; font-size:0.88rem; color:#2d4d3f; line-height:1.5; display:none; }
+  .hint-btn { background:#fff8e1;color:#a5720a;border:1.5px solid #f5a623;border-radius:8px;padding:7px 14px;font-size:0.85rem;font-weight:700;cursor:pointer;margin-top:12px;margin-bottom:12px;display:inline-block; }
+  .hint-box { background:#fff8e1;border-left:3px solid #f5a623;border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:0.88rem;color:#6b5215;line-height:1.5;display:none; }
+  .hint-box.show { display:block; }
+  .tts-btn { background:#eef2f7; border:none; border-radius:50%; width:34px; height:34px; font-size:1rem; cursor:pointer; margin-left:8px; vertical-align:middle; }
+  .nav-btns { display:flex; justify-content:space-between; margin-top:18px; gap:10px; }
+  .nav-btns button { flex:1; padding:11px; border-radius:10px; border:none; font-weight:700; font-size:0.92rem; cursor:pointer; background:#185FA5; color:#fff; }
+  .nav-btns button:disabled { background:#c9d2dc; cursor:default; }
+  .results-card h2 { text-align:center; margin-top:0; }
+  .score-big { text-align:center; font-size:2.2rem; font-weight:800; color:#185FA5; margin: 6px 0 16px; }
+  .action-row { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .action-row button { padding:12px; border-radius:10px; border:none; font-weight:700; font-size:0.92rem; cursor:pointer; }
+  .btn-retry { background:#f5a623; color:#fff; }
+  .btn-save { background:#7b61ff; color:#fff; }
+  .btn-fresh { background:#E24B4A; color:#fff; }
+  .fresh-btn-bottom { display:block; margin: 6px auto 0; background:none; border:1.5px solid #d7dde6; color:#888; padding:8px 16px; border-radius:20px; font-size:0.8rem; cursor:pointer; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; z-index:100; }
+  .modal-box { background:#fff; border-radius:14px; padding:24px; max-width:320px; text-align:center; }
+  .modal-box p { font-size:0.95rem; margin-bottom:18px; }
+  .modal-box button { padding:10px 16px; border-radius:8px; border:none; font-weight:700; margin:0 6px; cursor:pointer; }
+  .modal-yes { background:#E24B4A; color:#fff; }
+  .modal-no { background:#eef2f7; color:#333; }
+
+
+  .sat-timer{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#eef3fb;border:1px solid #c9d8ef;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:0.9rem;font-weight:700;color:#185FA5;position:sticky;top:0;z-index:5;}
+  .sat-timer .over{color:#E24B4A;}
+  .sat-timer button{background:#fff;border:1.5px solid #185FA5;color:#185FA5;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;}
+  .sat-pausebox{display:none;text-align:center;background:#fff;border-radius:14px;padding:30px 20px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,0.08);font-weight:700;color:#185FA5;}
+</style>
+</head>
+<body>
+<div class="quiz-wrap">
+  <div class="quiz-title">[Sion] SAT English</div>
+  <div class="instruction" id="instruction"></div>
+
+  <div class="nav-bar">
+    <div class="nav-summary">
+      <span id="nav-count">0/0</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <button class="jump-btn" id="jump-btn" onclick="toggleJump()">Jump&#9662;</button>
+    </div>
+    <div class="dots-panel" id="dots-panel" style="display:none;"></div>
+  </div>
+
+  <div class="results-pill-wrap"><span class="results-pill" id="results-pill" style="display:none;" onclick="showResultsNow()">Results</span></div>
+
+  <div class="quiz-card" id="quiz-card">
+    <div class="q-position" id="q-position"></div>
+    <div class="passage-box" id="passage-box" style="display:none;"></div>
+    <div class="context-label" id="context-label" style="display:none;"></div>
+    <div class="context-box" id="context-box" style="display:none;"></div>
+    <div class="tag-badge" id="tag-badge" style="display:none;"></div>
+    <div class="q-text" id="q-text"></div>
+    <div id="options"></div>
+    <button class="hint-btn" id="hint-btn" onclick="toggleHint()" style="display:none;">Show Hint</button>
+    <div class="hint-box" id="hint-box"></div>
+    <div class="exp-box" id="exp-box"></div>
+    <div class="nav-btns">
+      <button id="prev-btn" onclick="prevQ()">Prev</button>
+      <button id="next-btn" onclick="goNext()">Next</button>
+    </div>
+  </div>
+
+  <div class="results-card" id="results-card" style="display:none;">
+    <h2>Results</h2>
+    <div class="score-big" id="score-big"></div>
+    <div id="score-detail" style="text-align:center;color:#555;font-size:0.9rem;"></div>
+    <div class="action-row">
+      <button class="btn-retry" onclick="startRetry()">Retry Wrong Ones</button>
+      <button class="btn-fresh" onclick="openFreshModal()">Start Fresh</button>
+    </div>
+  </div>
+
+  <button class="fresh-btn-bottom" onclick="openFreshModal()">Start Fresh</button>
+</div>
+
+<div class="modal-overlay" id="fresh-modal" style="display:none;">
+  <div class="modal-box">
+    <p>Reset all progress and start over?</p>
+    <button class="modal-yes" onclick="confirmFresh()">Yes, Start Fresh</button>
+    <button class="modal-no" onclick="closeFreshModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+var TITLE = "[Sion] SAT English";
+var QUIZ_KEY = "sionsatenglish_10";
+var INSTRUCTION = "Read each text carefully and choose the best answer. Use the timer to practice real SAT pacing.";
+var TODAY_STR = "20261210";
+var RAW_QUESTIONS = [{"passage": "Although the travel writer admitted that the hotel&rsquo;s rooms were cramped and its elevator unreliable, she went on to ______ its rooftop garden, describing it as the most peaceful spot she had found anywhere in the city.", "stem": "<span style=\"display:inline-block;background:#fff4e0;color:#a5720a;border:1px solid #f5a623;border-radius:6px;padding:1px 7px;font-size:0.78rem;font-weight:700;margin-bottom:6px;\">Review &middot; missed last time</span><br>Which choice completes the text with the most logical and precise word or phrase?", "opts": ["replicate", "overlook", "disparage", "extol"], "ci": 3, "exp": "<b>Clue:</b> <i>Although</i> sets up a contrast with the complaints, and she calls the garden &ldquo;the most peaceful spot she had found anywhere.&rdquo; The blank needs a word meaning &ldquo;praise highly.&rdquo; <i>Extol</i> means to praise enthusiastically.<br><br><b>Why the others fail:</b> <i>disparage</i> (to speak badly of) continues the complaints instead of contrasting with them; <i>overlook</i> (to ignore) clashes with her detailed praise; <i>replicate</i> (to copy) does not fit a writer describing a place.<br><br><b>Vocabulary:</b> extol (v.) &mdash; to praise highly. Example: <i>Reviewers <b>extolled</b> the film&rsquo;s stunning photography.</i><br><br><b>Strategy:</b> after <i>Although</i> + a negative idea, expect a positive word in the blank.", "tag": "Craft and Structure", "tagcolor": "#E24B4A"}, {"passage": "Octopuses can change the color of their skin in a fraction of a second by expanding or shrinking tiny sacs of pigment. ______ they can change the texture of their skin, raising small bumps called papillae so that they blend in with rough rocks or clumps of algae.", "stem": "Which choice completes the text with the most logical transition?", "exp": "<b>What it asks:</b> the relationship between the two sentences.<br><br><b>Why the answer is right:</b> The first sentence describes one camouflage ability (changing color). The second adds a <i>second</i> ability (changing texture) that works toward the same goal. An addition transition is needed, so <b>Moreover</b> is correct.<br><br><b>Why the others fail:</b><br>&bull; <b>Nevertheless</b> &mdash; signals that something happens despite the previous point; changing texture is not surprising &ldquo;despite&rdquo; changing color.<br>&bull; <b>Instead</b> &mdash; signals a replacement; octopuses change texture <i>in addition to</i> color, not in place of it.<br>&bull; <b>In contrast</b> &mdash; signals a difference or opposition; the two abilities are similar, not opposed.<br><br><b>Strategy:</b> If the second sentence simply adds another example of the same idea, choose an addition word (<i>moreover, furthermore, in addition, also</i>).", "tag": "Expression of Ideas", "tagcolor": "#f5a623", "opts": ["In contrast,", "Moreover,", "Instead,", "Nevertheless,"], "ci": 1}, {"passage": "Layers of mud at the bottom of a lake preserve pollen that blew in from the surrounding land, so researchers can use the layers to reconstruct past vegetation. In sediment from a lake near an ancient settlement, tree pollen drops sharply in layers dated to about 1,000 years ago, while pollen from grasses and cereal crops rises. The same layers contain unusually thick deposits of charcoal. Because natural wildfires in this region typically leave only thin charcoal layers and forests usually regrow within decades afterward, the researchers concluded that ______", "stem": "<span style=\"display:inline-block;background:#fff4e0;color:#a5720a;border:1px solid #f5a623;border-radius:6px;padding:1px 7px;font-size:0.78rem;font-weight:700;margin-bottom:6px;\">Review &middot; missed last time</span><br>Which choice most logically completes the text?", "opts": ["the lake probably filled with more mud than usual about 1,000 years ago, hiding the tree pollen.", "a long drought about 1,000 years ago probably caused the trees around the lake to die off.", "natural wildfires probably became much more frequent in the region about 1,000 years ago.", "people living in the settlement probably cleared the forest with fire to make room for crops."], "ci": 3, "exp": "<b>What the question asks:</b> the conclusion that best fits <i>all</i> the evidence.<br><br><b>Reasoning:</b> three clues point the same way: trees decline, <i>cereal crops</i> rise, and the charcoal is unusually thick. The last sentence rules out ordinary wildfires, which leave thin charcoal and are followed by regrowth. Crops plus heavy burning near a settlement suggest people cleared the land with fire to farm it.<br><br><b>Why the others fail:</b> a drought does not explain the rise in cereal crops or the thick charcoal; the text gives no evidence about extra mud, and grass pollen <i>rose</i>, so pollen was clearly still being preserved; the text says natural fires leave <i>thin</i> layers and forests regrow, so more natural fires do not match the thick charcoal and the lasting change.<br><br><b>Strategy:</b> an inference answer must explain every clue &mdash; check each choice against each piece of evidence.", "tag": "Information and Ideas", "tagcolor": "#185FA5"}, {"passage": "Stretching roughly 7,000 kilometers along the western edge of South ______ the longest continental mountain range in the world.", "stem": "<span style=\"display:inline-block;background:#fff4e0;color:#a5720a;border:1px solid #f5a623;border-radius:6px;padding:1px 7px;font-size:0.78rem;font-weight:700;margin-bottom:6px;\">Review &middot; missed last time</span><br>Which choice completes the text so that it conforms to the conventions of Standard English?", "opts": ["America, the Andes are", "America the Andes, are", "America; the Andes are", "America. The Andes are"], "ci": 0, "exp": "<b>What it asks:</b> how to connect an introductory phrase to the main clause.<br><br><b>Analysis:</b> &ldquo;Stretching roughly 7,000 kilometers along the western edge of South America&rdquo; is a participial phrase, not a complete sentence. It must attach to the main clause with a comma: <i>&hellip; South America, the Andes are the longest continental mountain range in the world.</i><br><br><b>Why the others fail:</b> a semicolon or a period would cut off the opening phrase as if it were a full sentence, leaving a fragment; the choice <i>America the Andes, are</i> drops the needed comma after <i>America</i> and wrongly separates the subject <i>the Andes</i> from its verb <i>are</i> with a comma.<br><br><b>Strategy:</b> semicolons and periods need a complete sentence on <b>both</b> sides. Test the left side &mdash; an <i>-ing</i> phrase alone is never complete.", "tag": "Standard English Conventions", "tagcolor": "#1D9E75"}, {"passage": "For more than a century, keepers at the island&rsquo;s lighthouse wrote short entries in a logbook every evening. Today, the set of handwritten notebooks, now stored at the town museum, ______ a detailed record of storms, shipwrecks, and changes in the local bird population.", "stem": "Which choice completes the text so that it conforms to the conventions of Standard English?", "exp": "<b>What it asks:</b> subject&ndash;verb agreement when a long phrase separates the subject from the verb.<br><br><b>Why the answer is right:</b> Strip away the extra words: &ldquo;the <b>set</b> of handwritten notebooks, now stored at the town museum, ___.&rdquo; The subject is <b>set</b>, which is singular; &ldquo;of handwritten notebooks&rdquo; is a prepositional phrase, and &ldquo;now stored at the town museum&rdquo; is a modifier set off by commas. A singular subject needs a singular verb: <b>provides</b>.<br><br><b>Why the others fail:</b><br>&bull; <b>provide</b> &mdash; plural; it wrongly agrees with &ldquo;notebooks,&rdquo; the noun closest to the blank.<br>&bull; <b>are providing</b> &mdash; plural helping verb <i>are</i>.<br>&bull; <b>have provided</b> &mdash; plural helping verb <i>have</i> (singular would be <i>has</i>).<br><br><b>Strategy:</b> Cross out prepositional phrases (<i>of &hellip;</i>) and comma-enclosed modifiers, then match the verb to the noun that remains.", "tag": "Standard English Conventions", "tagcolor": "#1D9E75", "opts": ["have provided", "provides", "are providing", "provide"], "ci": 1}, {"passage": "Many visitors assume that a midday hike will leave them energized, but park rangers warn that the relentless desert sun tends to ______ even experienced hikers, leaving them sluggish, dehydrated, and prone to poor decisions.", "stem": "<span style=\"display:inline-block;background:#fff4e0;color:#a5720a;border:1px solid #f5a623;border-radius:6px;padding:1px 7px;font-size:0.78rem;font-weight:700;margin-bottom:6px;\">Review &middot; missed last time</span><br>Which choice completes the text with the most logical and precise word or phrase?", "opts": ["exhilarate", "enervate", "embolden", "acclimate"], "ci": 1, "exp": "<b>Clue:</b> <i>but</i> contrasts with &ldquo;energized,&rdquo; and the effect is described: hikers become &ldquo;sluggish, dehydrated, and prone to poor decisions.&rdquo; The blank needs a word meaning &ldquo;drain of energy.&rdquo; <i>Enervate</i> means to weaken or exhaust.<br><br><b>Why the others fail:</b> <i>exhilarate</i> (to make excited and lively) and <i>embolden</i> (to make braver) are the opposite of sluggish; <i>acclimate</i> means to get used to a new climate, which would make hikers <i>better</i> able to handle the heat, not worse.<br><br><b>Vocabulary:</b> enervate (v.) &mdash; to weaken, to drain energy. Watch out: it sounds like &ldquo;energize,&rdquo; but it means nearly the opposite. Related: enervating (adj.). Example: <i>The long, humid afternoon was <b>enervating</b>.</i><br><br><b>Strategy:</b> when a word looks familiar, check it against the sentence&rsquo;s clues instead of trusting how it sounds.", "tag": "Craft and Structure", "tagcolor": "#E24B4A"}, {"passage": "While researching a topic, a student has taken the following notes:<br>&bull; Wangari Maathai was a Kenyan environmental and political activist.<br>&bull; In 1977, she founded the Green Belt Movement.<br>&bull; The Green Belt Movement organized women in rural Kenya to plant trees.<br>&bull; Over the following decades, the movement planted tens of millions of trees.<br>&bull; In 2004, Maathai became the first African woman to receive the Nobel Peace Prize.", "stem": "The student wants to emphasize the scale of the Green Belt Movement&rsquo;s work. Which choice most effectively uses relevant information from the notes to accomplish this goal?", "exp": "<b>What it asks:</b> the sentence that best shows <i>how large</i> the movement&rsquo;s work was.<br><br><b>Why the answer is right:</b> It is the only choice that includes a measure of scale: the movement planted &ldquo;tens of millions of trees.&rdquo;<br><br><b>Why the others fail:</b><br>&bull; <b>Founded the movement in 1977</b> &mdash; gives the founder and date but no sense of size.<br>&bull; <b>First African woman to receive the Nobel Peace Prize</b> &mdash; an important honor for Maathai, but it describes her recognition, not the scale of the movement&rsquo;s work.<br>&bull; <b>Organized women in rural Kenya</b> &mdash; says what kind of work it did, not how much.<br><br><b>Strategy:</b> Find the key word in the goal (&ldquo;scale&rdquo;) and look for the note that measures it (numbers, amounts). Only choices that include that note can work.", "tag": "Expression of Ideas", "tagcolor": "#f5a623", "opts": ["Founded by Wangari Maathai in 1977, the Green Belt Movement went on to plant tens of millions of trees in Kenya.", "The Green Belt Movement organized women in rural Kenya, and its founder was a political activist.", "Wangari Maathai, a Kenyan activist, founded the Green Belt Movement in 1977.", "In 2004, Wangari Maathai became the first African woman to receive the Nobel Peace Prize."], "ci": 0}, {"passage": "When sensors detected a sudden drop in fuel pressure just seconds before liftoff, the flight controllers decided to ______ the launch, stopping the countdown and keeping the rocket safely on the pad until engineers could find the cause.", "stem": "Which choice completes the text with the most logical and precise word or phrase?", "exp": "<b>What it asks:</b> a verb for what the controllers did to the launch, explained by the phrase after the comma.<br><br><b>Why the answer is right:</b> The text says they stopped the countdown and kept the rocket on the pad. <b>Abort</b> means to stop a process, mission, or plan before it is completed, usually because something has gone wrong (<i>abort the mission; abort a takeoff</i>). Related forms: <i>abortive</i> (unsuccessful), <i>abort</i> as a noun in spaceflight (<i>a launch abort</i>).<br><br><b>Why the others fail:</b><br>&bull; <b>expedite</b> &mdash; to speed up; the controllers did the opposite.<br>&bull; <b>commemorate</b> &mdash; to honor the memory of an event; nothing is being celebrated.<br>&bull; <b>replicate</b> &mdash; to copy or repeat; the launch was stopped, not repeated.<br><br><b>Strategy:</b> A participle phrase after the blank (&ldquo;stopping the countdown&hellip;&rdquo;) often defines the missing word. Use it as your prediction.", "tag": "Craft and Structure", "tagcolor": "#E24B4A", "opts": ["replicate", "commemorate", "abort", "expedite"], "ci": 2}, {"passage": "Although the young violinist badly wanted the famous conductor&rsquo;s approval, she refused to ______ herself by flattering him in front of the whole orchestra; she preferred to let her playing speak for itself.", "stem": "Which choice completes the text with the most logical and precise word or phrase?", "exp": "<b>What it asks:</b> a verb for what flattering the conductor in public would do to the violinist&rsquo;s own dignity.<br><br><b>Why the answer is right:</b> She &ldquo;refused&rdquo; to flatter him and &ldquo;preferred to let her playing speak for itself,&rdquo; so the missing word must describe something that would lower her self-respect. <b>Abase</b> means to lower someone (often oneself) in dignity or rank, to humiliate (<i>he would not abase himself by begging</i>). Related form: <i>abasement</i>.<br><br><b>Why the others fail:</b><br>&bull; <b>exalt</b> &mdash; to raise high or praise; flattering someone else in public would not raise her own status, and she would have no reason to refuse it.<br>&bull; <b>exonerate</b> &mdash; to clear of blame; she is not accused of anything.<br>&bull; <b>embolden</b> &mdash; to make braver; this is a good thing she would not refuse, and it does not fit &ldquo;by flattering him.&rdquo;<br><br><b>Strategy:</b> &ldquo;Refused to ___ herself&rdquo; signals something undesirable. Predict a word like &ldquo;lower&rdquo; or &ldquo;humiliate,&rdquo; then match it.", "tag": "Craft and Structure", "tagcolor": "#E24B4A", "opts": ["abase", "exalt", "embolden", "exonerate"], "ci": 0}, {"passage": "A researcher studying four lakes compared the average number of days each year that the lakes were covered by ice in two periods. The researcher hypothesizes that, over time, the lakes that originally had the longest ice seasons lost the greatest number of days of ice cover.<table style=\"border-collapse:collapse;margin-top:10px;font-size:0.92rem;\"><tr><th style=\"border:1px solid #c9d1dc;padding:4px 10px;background:#eef3fb;text-align:center;\">Lake</th><th style=\"border:1px solid #c9d1dc;padding:4px 10px;background:#eef3fb;text-align:center;\">1970&ndash;1989</th><th style=\"border:1px solid #c9d1dc;padding:4px 10px;background:#eef3fb;text-align:center;\">2000&ndash;2019</th></tr><tr><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">A</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">112</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">96</td></tr><tr><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">B</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">98</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">90</td></tr><tr><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">C</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">130</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">105</td></tr><tr><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">D</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">85</td><td style=\"border:1px solid #c9d1dc;padding:4px 10px;text-align:center;\">79</td></tr></table><div style=\"font-size:0.85rem;color:#555;margin-top:4px;\">Average number of days of ice cover per year (hypothetical data)</div>", "stem": "Which choice best describes data from the table that support the researcher&rsquo;s hypothesis?", "exp": "<b>What it asks:</b> which true statement about the table actually <i>supports the specific hypothesis</i>. All four choices describe the data correctly, so accuracy is not enough; the choice must connect the two things the hypothesis links: (1) how long a lake&rsquo;s ice season <i>originally</i> was and (2) how many days it <i>lost</i>.<br><br><b>Compute the losses:</b> A: 112 &minus; 96 = 16. B: 98 &minus; 90 = 8. C: 130 &minus; 105 = 25. D: 85 &minus; 79 = 6. Ranked by the original season (C 130, A 112, B 98, D 85), the losses are 25, 16, 8, 6 &mdash; longest original season, biggest loss; shortest original season, smallest loss.<br><br><b>Why the answer is right:</b> It compares the lake with the longest original season (C, lost 25) with the lake with the shortest (D, lost 6), which is exactly the relationship the hypothesis predicts.<br><br><b>Why the others fail:</b><br>&bull; <b>Every lake had fewer days</b> &mdash; true, but it shows only that ice cover declined everywhere. It says nothing about <i>which</i> lakes lost the most, so it does not test the hypothesis.<br>&bull; <b>Lake A had more days than Lake B in both periods</b> &mdash; true, but it compares the lakes&rsquo; totals, not their losses.<br>&bull; <b>Lake C had the most days in 2000&ndash;2019</b> &mdash; true, but it describes only the later period; you cannot see a loss from one period alone.<br><br><b>Strategy:</b> When every choice is accurate, underline the hypothesis&rsquo;s key relationship (&ldquo;longest original season &rarr; greatest loss&rdquo;) and pick the only choice that mentions both parts.", "tag": "Information and Ideas", "tagcolor": "#185FA5", "opts": ["Every lake had fewer days of ice cover in 2000&ndash;2019 than it had in 1970&ndash;1989.", "Lake A had more days of ice cover than Lake B did in both 1970&ndash;1989 and 2000&ndash;2019.", "In 2000&ndash;2019, Lake C had 105 days of ice cover, which was more than any other lake had in that period.", "Lake C, which had the most days of ice cover in 1970&ndash;1989, lost 25 days by 2000&ndash;2019, while Lake D, which had the fewest, lost only 6 days."], "ci": 3}, {"passage": "Deep inside a mountain on the Norwegian island of Spitsbergen, the Svalbard Global Seed Vault stores sealed packages of seeds sent by gene banks around the world. The vault is not meant to be used for everyday research or farming. Instead, each gene bank keeps its own working collection and sends duplicate seeds to Svalbard. If a gene bank&rsquo;s collection is lost to war, natural disaster, or equipment failure, the gene bank can withdraw its duplicates and rebuild. In 2015, for example, a research center that had been forced to leave its gene bank in Syria withdrew seeds from the vault to restart its collection elsewhere.", "stem": "Which choice best states the main idea of the text?", "exp": "<b>What it asks:</b> the main idea &mdash; the single point that the whole text explains.<br><br><b>Why the answer is right:</b> The text says each gene bank keeps its own collection and sends <i>duplicates</i> to Svalbard, and that a gene bank &ldquo;can withdraw its duplicates and rebuild&rdquo; after a loss. The 2015 example shows this happening. Every sentence supports one idea: the vault is a backup for recovering lost collections.<br><br><b>Why the others fail:</b><br>&bull; <b>Farmers obtain seeds each season</b> &mdash; contradicts the text, which says the vault &ldquo;is not meant to be used for everyday research or farming.&rdquo;<br>&bull; <b>Gene banks stopped keeping their own collections</b> &mdash; the text says the opposite: &ldquo;each gene bank keeps its own working collection.&rdquo;<br>&bull; <b>The war in Syria was the reason it was built</b> &mdash; the Syria withdrawal is only an <i>example</i> of how the vault is used; the text never says why the vault was built inside a mountain.<br><br><b>Strategy:</b> A detail or example (here, the 2015 withdrawal) supports the main idea; it is rarely the main idea itself. Ask, &ldquo;What does the example prove?&rdquo;", "tag": "Information and Ideas", "tagcolor": "#185FA5", "opts": ["Gene banks around the world have stopped keeping their own seed collections and now rely only on the Svalbard vault.", "The Svalbard Global Seed Vault serves as a backup that allows gene banks to recover seed collections they have lost.", "The war in Syria was the main reason that the Svalbard Global Seed Vault was built inside a mountain.", "The Svalbard Global Seed Vault was built mainly so that farmers could obtain seeds for planting each season."], "ci": 1}, {"passage": "For centuries, sailors measured the depth of the ocean by lowering a weighted rope until it touched the bottom, a slow method that produced only scattered measurements. <u>In the 1920s, ships began using echo sounders, devices that measure depth by timing how long a pulse of sound takes to bounce back from the seafloor.</u> Because a ship could take these readings continuously while it moved, scientists could, for the first time, draw detailed profiles of long stretches of the ocean floor.", "stem": "Which choice best describes the function of the underlined sentence in the text as a whole?", "exp": "<b>What it asks:</b> the job the underlined sentence does in the paragraph &mdash; how it connects to the sentences before and after it.<br><br><b>Why the answer is right:</b> The first sentence describes the old method and its limitation (&ldquo;slow,&rdquo; &ldquo;only scattered measurements&rdquo;). The underlined sentence introduces echo sounders, and the last sentence explains the payoff: continuous readings that made detailed profiles possible. So the underlined sentence presents the new method that solved the old problem.<br><br><b>Why the others fail:</b><br>&bull; <b>Evidence that rope measurements were inaccurate</b> &mdash; the problem with ropes was that they were slow and scattered, not wrong; the underlined sentence does not evaluate their accuracy at all.<br>&bull; <b>Sailors kept preferring ropes</b> &mdash; nothing in the text says this; it describes a shift <i>away from</i> ropes.<br>&bull; <b>A problem never solved</b> &mdash; reverses the structure: the final sentence shows the new method succeeded.<br><br><b>Strategy:</b> For function questions, label each sentence in a few words (&ldquo;old way + weakness / new way / result&rdquo;), then describe the underlined sentence&rsquo;s role between its neighbors.", "tag": "Craft and Structure", "tagcolor": "#E24B4A", "opts": ["It presents evidence that the measurements described in the previous sentence were inaccurate.", "It explains why sailors continued to prefer weighted ropes long after the 1920s.", "It describes a problem that the final sentence shows was never solved.", "It introduces a new method that overcame the limitation described in the previous sentence."], "ci": 3}];
+var STORAGE_KEY = 'quiz_' + QUIZ_KEY + '_' + TODAY_STR;
+var ORDER_KEY = STORAGE_KEY + '_order';
+var ACTIVE_KEY = STORAGE_KEY + '_active';
+var REPORT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzRYITi7Q4ttOMcqHPBQ_mfc1m-Oyk_ne-7OKeRGbR_WFEUAe9oCKiC9E7f3ymZWR6i/exec';
+function wrongTxt(s){ s = (s===undefined || s===null) ? '' : String(s); return /^\s*</.test(s) ? s : '<span>' + s + '</span>'; }
+function wrongDetail(qi, yourAnswer){
+  var q = RAW_QUESTIONS[qi];
+  var qtext = (q.passage ? q.passage + '<br><br>' : '') + (q.contextLabel ? q.contextLabel + '<br>' : '') + (q.context ? q.context + '<br>' : '') + q.stem;
+  return { question: wrongTxt(qtext), yourAnswer: wrongTxt(yourAnswer), correctAnswer: wrongTxt(q.opts[q.ci]), explanation: wrongTxt(q.exp) };
+}
+function quizDateStr(){ return (typeof TODAY_STR !== 'undefined') ? TODAY_STR : ((String(QUIZ_KEY).match(/\d{8}/) || [''])[0]); }
+function reportResult(){
+  try{
+    var ao = activeOrder();
+    var correct=0, wrong=0, skipped=0;
+    var wrongPositions=[];
+    var wrongDetails=[];
+    for(var pos=0; pos<ao.length; pos++){
+      var qi = ao[pos];
+      if(state.answers[qi]===undefined){ if(window.SAT_TIMEUP && SAT_TIMEUP() && !(activeSet && activeSet.length)){ wrong++; wrongPositions.push(pos+1); wrongDetails.push(wrongDetail(qi, "(time's up)")); } else skipped++; continue; }
+      if(state.answers[qi]===RAW_QUESTIONS[qi].ci) correct++; else { wrong++; wrongPositions.push(origNum(qi)); wrongDetails.push(wrongDetail(qi, RAW_QUESTIONS[qi].opts[state.answers[qi]])); }
+    }
+    var total = ao.length;
+    var childName = 'Unknown';
+    if(TITLE.indexOf('[Sion]')===0) childName='Sion';
+    else if(TITLE.indexOf('[Grant]')===0) childName='Grant';
+    else if(TITLE.indexOf('[Both]')===0) childName='Both';
+    else if(TITLE.indexOf('[Review]')===0) childName='Review';
+    var payload = {
+      child: childName,
+      quizTitle: TITLE,
+      quizKey: QUIZ_KEY,
+      attemptNumber: getAttempts(),
+      correct: correct, wrong: wrong, skipped: skipped, total: total,
+      scorePercent: total>0 ? Math.round((correct/total)*1000)/10 : 0,
+      wrongNumbers: wrongPositions.join(','),
+      quizDate: quizDateStr()
+    };
+    var firstKey = STORAGE_KEY + '_wrongsent';
+    if(!(activeSet && activeSet.length) && !localStorage.getItem(firstKey)){
+      payload.wrongAnswers = wrongDetails;
+      localStorage.setItem(firstKey, '1');
+    }
+    fetch(REPORT_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    }).catch(function(){});
+  }catch(e){}
+}
+/* progress-report 2026-10-27 */
+var _lastProgressSig = '';
+function reportProgress(){
+  try{
+    if(state.showResults) return;
+    if(!(!(activeSet && activeSet.length) && !localStorage.getItem(STORAGE_KEY + '_wrongsent'))) return;
+    var answered=0, correct=0, wd=[];
+    for(var pos=0; pos<order.length; pos++){
+      var qi = order[pos]; var a = state.answers[qi];
+      if(a===undefined){ wd.push(wrongDetail(qi, '(not answered)')); continue; }
+      answered++;
+      if(a===RAW_QUESTIONS[qi].ci) correct++; else wd.push(wrongDetail(qi, RAW_QUESTIONS[qi].opts[a]));
+    }
+    if(answered===0) return;
+    var sig = answered + '/' + correct; if(sig===_lastProgressSig) return; _lastProgressSig = sig;
+    var childName = 'Unknown';
+    if(TITLE.indexOf('[Sion]')===0) childName='Sion';
+    else if(TITLE.indexOf('[Grant]')===0) childName='Grant';
+    else if(TITLE.indexOf('[Both]')===0) childName='Both';
+    else if(TITLE.indexOf('[Review]')===0) childName='Review';
+    var body = JSON.stringify({ type:'progress', child: childName, quizTitle: TITLE, quizKey: QUIZ_KEY, quizDate: quizDateStr(),
+      answered: answered, total: order.length, correct: correct, wrongAnswers: wd });
+    fetch(REPORT_ENDPOINT, { method:'POST', mode:'no-cors', keepalive: body.length < 60000,
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, body: body }).catch(function(){});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') reportProgress(); });
+window.addEventListener('pagehide', reportProgress);
+
+
+var ATTEMPTS_KEY = STORAGE_KEY + '_attempts';
+
+var order = [];
+var activeSet = null; // when in retry mode, holds subset of original indices
+var state = { answers:{}, cur:0, showResults:false };
+var hintShown = false;
+
+function loadState(){
+  var raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){ try{ state = JSON.parse(raw); }catch(e){ state = {answers:{},cur:0,showResults:false}; } }
+  var rawOrder = localStorage.getItem(ORDER_KEY);
+  if(rawOrder){ try{ order = JSON.parse(rawOrder); }catch(e){ order=null; } }
+  if(!order || !order.length){
+    order = RAW_QUESTIONS.map(function(_,i){return i;});
+    localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+  }
+  var rawActive = localStorage.getItem(ACTIVE_KEY);
+  if(rawActive){ try{ activeSet = JSON.parse(rawActive); }catch(e){ activeSet = null; } }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function getAttempts(){
+  var a = localStorage.getItem(ATTEMPTS_KEY);
+  return a ? parseInt(a,10) : 0; // 2026-10-24: start at 0 so the first finish reports attempt 1 (was 1 → first finish reported 2)
+}
+function incAttempts(){
+  var a = getAttempts() + 1;
+  localStorage.setItem(ATTEMPTS_KEY, String(a));
+}
+
+function activeOrder(){ return (activeSet && activeSet.length) ? activeSet : order; }
+function origNum(qi){ var i = order.indexOf(qi); return i >= 0 ? i + 1 : 0; } /* keep-orig-num 2026-11-14 */
+
+function render(){
+  document.getElementById('instruction').textContent = INSTRUCTION;
+  var ord = activeOrder();
+  if(state.showResults){
+    document.getElementById('quiz-card').style.display='none';
+    document.getElementById('results-card').style.display='block';
+    renderResults();
+  } else {
+    document.getElementById('quiz-card').style.display='block';
+    document.getElementById('results-card').style.display='none';
+    renderQuestion();
+  }
+  updateNav();
+}
+
+function renderQuestion(){
+  hintShown = false;
+  var ord = activeOrder();
+  var qi = ord[state.cur];
+  var q = RAW_QUESTIONS[qi];
+  var qpEl = document.getElementById('q-position');
+  if(qpEl) qpEl.textContent = 'Q' + origNum(ord[state.cur]) + ' / ' + order.length + ((activeSet && activeSet.length) ? '  (retry ' + (state.cur + 1) + ' of ' + ord.length + ')' : '');
+
+  var pb = document.getElementById('passage-box');
+  if(q.passage){ pb.style.display='block'; pb.innerHTML = q.passage; } else { pb.style.display='none'; pb.innerHTML=''; }
+
+  var cl = document.getElementById('context-label');
+  if(q.contextLabel){ cl.style.display='block'; cl.textContent = q.contextLabel; } else { cl.style.display='none'; cl.textContent=''; }
+
+  var cb = document.getElementById('context-box');
+  if(q.context){ cb.style.display='block'; cb.innerHTML = q.context; } else { cb.style.display='none'; cb.innerHTML=''; }
+
+  var tb = document.getElementById('tag-badge');
+  if(q.tag){ tb.style.display='inline-block'; tb.textContent = q.tag; tb.style.background = q.tagcolor || '#185FA5'; } else { tb.style.display='none'; }
+
+  var qt = document.getElementById('q-text');
+  qt.innerHTML = q.stem + (q.tts ? ' <button class="tts-btn" onclick="speak(' + qi + ')" title="Listen">&#128266;</button>' : '');
+
+  var opts = document.getElementById('options');
+  opts.innerHTML = '';
+  var answered = state.answers[qi] !== undefined;
+  q.opts.forEach(function(optText, idx){
+    var btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = optText;
+    if(answered){
+      btn.disabled = true;
+      if(idx === q.ci) btn.className += ' reveal-correct';
+      if(idx === state.answers[qi] && idx !== q.ci) btn.className += ' selected-wrong';
+      if(idx === state.answers[qi] && idx === q.ci) btn.className += ' selected-correct';
+    } else {
+      btn.onclick = function(){ pick(idx); };
+    }
+    opts.appendChild(btn);
+  });
+
+  var hb = document.getElementById('hint-btn');
+  var hx = document.getElementById('hint-box');
+  if(q.hint){
+    hb.style.display='inline-block'; hb.textContent='Show Hint';
+    hx.innerHTML = q.hint; hx.classList.remove('show');
+  } else {
+    hb.style.display='none'; hx.classList.remove('show');
+  }
+
+  var eb = document.getElementById('exp-box');
+  if(answered){
+    eb.style.display='block';
+    eb.innerHTML = '<strong>Explanation:</strong> ' + q.exp;
+  } else {
+    eb.style.display='none'; eb.innerHTML='';
+  }
+
+  document.getElementById('prev-btn').disabled = (state.cur === 0);
+  var ord2 = activeOrder();
+  var isLast = (state.cur === ord2.length - 1);
+  document.getElementById('next-btn').textContent = isLast ? 'Finish' : 'Next';
+}
+
+function toggleHint(){
+  hintShown = !hintShown;
+  var b=document.getElementById('hint-btn'), x=document.getElementById('hint-box');
+  if(hintShown){ x.classList.add('show'); b.textContent='Hide Hint'; }
+  else { x.classList.remove('show'); b.textContent='Show Hint'; }
+}
+window.toggleHint = toggleHint;
+
+function pick(idx){
+  var ord = activeOrder();
+  var qi = ord[state.cur];
+  if(state.answers[qi] !== undefined) return;
+  state.answers[qi] = idx;
+  saveState();
+  render();
+}
+window.pick = pick;
+
+function prevQ(){
+  if(state.cur > 0){ state.cur--; saveState(); render(); }
+}
+window.prevQ = prevQ;
+window.go = prevQ;
+
+function goNext(){
+  if(state.showResults) return; // 2026-10-14: ignore double taps / Results tap on the results screen (prevented duplicate result emails)
+    var ord = activeOrder();
+  if(state.cur < ord.length - 1){
+    state.cur++;
+    saveState();
+    render();
+  } else {
+    if(state.reported){ state.showResults=true; saveState(); render(); return; } /* no-resend-after-review 2026-10-28 */
+    state.showResults = true;
+    incAttempts();
+    saveState();
+    render();
+    reportResult(); state.reported = true; saveState();
+  }
+}
+window.goNext = goNext;
+
+function showResultsNow(){
+  if(state.showResults) return; // 2026-10-14: ignore double taps / Results tap on the results screen (prevented duplicate result emails)
+    if(state.reported){ state.showResults=true; saveState(); render(); return; } /* no-resend-after-review 2026-10-28 */
+  state.showResults = true;
+  incAttempts(); // 2026-10-24: count a finish from the Results pill too
+  saveState();
+  render();
+  reportResult(); state.reported = true; saveState();
+}
+window.showResultsNow = showResultsNow;
+
+function goToQ(pos){
+  state.cur = pos;
+  state.showResults = false;
+  saveState();
+  render();
+}
+window.goToQ = goToQ;
+
+function renderResults(){
+  var ord = activeOrder();
+  var correct=0, wrong=0, skipped=0;
+  ord.forEach(function(qi){
+    if(state.answers[qi]===undefined) skipped++;
+    else if(state.answers[qi]===RAW_QUESTIONS[qi].ci) correct++;
+    else wrong++;
+  });
+  var total = ord.length;
+  document.getElementById('score-big').textContent = correct + ' / ' + total;
+  document.getElementById('score-detail').textContent = 'Correct: ' + correct + '  Wrong: ' + wrong + '  Skipped: ' + skipped;
+}
+
+function updateNav(){
+  var ord = activeOrder();
+  var answeredCount = 0;
+  ord.forEach(function(qi){ if(state.answers[qi]!==undefined) answeredCount++; });
+  document.getElementById('nav-count').textContent = answeredCount + '/' + ord.length;
+  var pct = ord.length ? Math.round(answeredCount/ord.length*100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('results-pill').style.display = (answeredCount === ord.length && ord.length>0 && !state.showResults) ? 'inline-block' : 'none';
+  renderDots();
+}
+
+function renderDots(){
+  var panel = document.getElementById('dots-panel');
+  if(panel.style.display === 'none') { buildDots(); return; }
+  buildDots();
+}
+function buildDots(){
+  var panel = document.getElementById('dots-panel');
+  var ord = activeOrder();
+  panel.innerHTML = '';
+  ord.forEach(function(qi, pos){
+    var d = document.createElement('button');
+    d.className = 'dot';
+    d.textContent = origNum(qi);
+    if(state.answers[qi]!==undefined){
+      d.className += (state.answers[qi]===RAW_QUESTIONS[qi].ci) ? ' answered-correct' : ' answered-wrong';
+    }
+    d.onclick = function(){ goToQ(pos); };
+    panel.appendChild(d);
+  });
+}
+
+function toggleJump(){
+  var panel = document.getElementById('dots-panel');
+  var btn = document.getElementById('jump-btn');
+  if(panel.style.display === 'none'){
+    panel.style.display = 'flex';
+    btn.innerHTML = 'Hide&#9652;';
+    buildDots();
+  } else {
+    panel.style.display = 'none';
+    btn.innerHTML = 'Jump&#9662;';
+  }
+}
+window.toggleJump = toggleJump;
+
+function startRetry(){
+  var ord = activeOrder();
+  var wrongIdx = ord.filter(function(qi){ return (state.answers[qi]!==undefined && state.answers[qi]!==RAW_QUESTIONS[qi].ci) || (state.answers[qi]===undefined && window.SAT_TIMEUP && SAT_TIMEUP()); });
+  if(!wrongIdx.length) return;
+  activeSet = wrongIdx;
+  localStorage.setItem(ACTIVE_KEY, JSON.stringify(activeSet));
+  state = { answers:{}, cur:0, showResults:false };
+  saveState();
+  render();
+}
+window.startRetry = startRetry;
+
+
+
+function openFreshModal(){ document.getElementById('fresh-modal').style.display='flex'; }
+window.openFreshModal = openFreshModal;
+function closeFreshModal(){ document.getElementById('fresh-modal').style.display='none'; }
+window.closeFreshModal = closeFreshModal;
+function confirmFresh(){
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(ORDER_KEY);
+  localStorage.removeItem(ACTIVE_KEY);
+  activeSet = null;
+  order = RAW_QUESTIONS.map(function(_,i){return i;});
+  localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+  state = { answers:{}, cur:0, showResults:false };
+  saveState();
+  document.getElementById('fresh-modal').style.display='none';
+  render();
+}
+window.confirmFresh = confirmFresh;
+
+function speak(qi){
+  try{
+    var q = RAW_QUESTIONS[qi];
+    var text = q.tts || q.stem.replace(/<[^>]+>/g,'');
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+window.speak = speak;
+
+loadState();
+render();
+</script>
+<script>
+/* sat-timer 2026-11-06 */
+(function(){
+  var PER_Q = 60;
+  var LIMIT = PER_Q * RAW_QUESTIONS.length;
+  var TK = STORAGE_KEY + '_timer';
+  function blank(){ return {el:0, per:{}, up:false}; }
+  function load(){ try{ return JSON.parse(localStorage.getItem(TK)) || blank(); }catch(e){ return blank(); } }
+  var T = load(), paused = false, last = Date.now();
+  function save(){ try{ localStorage.setItem(TK, JSON.stringify(T)); }catch(e){} }
+  function retrying(){ return !!(activeSet && activeSet.length); }
+  window.SAT_TIMEUP = function(){ return !!T.up; };
+  var bar = document.createElement('div'); bar.className = 'sat-timer'; bar.id = 'sat-timer';
+  bar.innerHTML = '<span id="sat-total"></span><span id="sat-q"></span><button id="sat-pause" onclick="satPause()">Pause</button>';
+  var nav = document.querySelector('.nav-bar'); nav.parentNode.insertBefore(bar, nav);
+  var pbox = document.createElement('div'); pbox.className = 'sat-pausebox'; pbox.id = 'sat-pausebox';
+  pbox.innerHTML = 'Paused<br><br><button onclick="satPause()" style="background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-weight:700;cursor:pointer;">Resume</button>';
+  var card = document.getElementById('quiz-card'); card.parentNode.insertBefore(pbox, card);
+  function fmt(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + ('0' + (s%60)).slice(-2); }
+  function curAnswered(){ if(window.EXAM_ACTIVE && EXAM_ACTIVE()) return false; var q = activeOrder()[state.cur]; return q !== undefined && state.answers[q] !== undefined; } /* sat-timer-pause-on-answer 2026-11-14 */
+  function running(){ return !T.up && !state.showResults && !retrying() && !paused && !curAnswered() && document.visibilityState !== 'hidden'; }
+  function draw(){
+    var show = !retrying() && !state.showResults;
+    bar.style.display = show ? 'flex' : 'none';
+    var left = LIMIT - T.el;
+    var tot = document.getElementById('sat-total');
+    tot.textContent = 'Time left ' + fmt(left) + ((!T.up && curAnswered()) ? ' \u00b7 paused (read the explanation)' : ''); tot.className = left < 60 ? 'over' : '';
+    var qi = activeOrder()[state.cur], used = T.per[qi] || 0;
+    var qs = document.getElementById('sat-q');
+    qs.textContent = 'This question ' + fmt(used) + ' / ' + fmt(PER_Q); qs.className = used > PER_Q ? 'over' : '';
+    document.getElementById('sat-pause').textContent = paused ? 'Resume' : 'Pause';
+    pbox.style.display = (paused && show) ? 'block' : 'none';
+    if(paused && show) card.style.display = 'none';
+    var det = document.getElementById('score-detail');
+    if(T.up && state.showResults && !retrying() && det && det.textContent.indexOf("Time's up") < 0) det.textContent = "Time's up! Unanswered questions count as wrong. " + det.textContent;
+  }
+  function timeUp(){
+    T.up = true; T.el = LIMIT; save(); paused = false;
+    if(!state.showResults) showResultsNow();
+    draw();
+  }
+  function tick(){
+    var now = Date.now(), dt = (now - last) / 1000; last = now;
+    if(dt > 5 || dt < 0) dt = 0;
+    if(running()){
+      T.el += dt;
+      var qi = activeOrder()[state.cur];
+      if(state.answers[qi] === undefined) T.per[qi] = (T.per[qi] || 0) + dt;
+      save();
+      if(T.el >= LIMIT){ timeUp(); return; }
+    }
+    draw();
+  }
+  window.satPause = function(){ paused = !paused; last = Date.now(); if(!paused) render(); draw(); };
+  var _pick = window.pick;
+  window.pick = function(i){ if(T.up && !retrying()) return; if(paused) return; return _pick(i); };
+  var _fresh = window.confirmFresh;
+  window.confirmFresh = function(){ T = blank(); save(); paused = false; last = Date.now(); var r = _fresh.apply(this, arguments); draw(); return r; };
+  var _render = window.render;
+  if(typeof _render === 'function'){ window.render = function(){ var r = _render.apply(this, arguments); try{ draw(); }catch(e){} return r; }; }
+  document.addEventListener('visibilitychange', function(){ last = Date.now(); });
+  if(!T.up && T.el >= LIMIT && !state.showResults) timeUp();
+  window.__satTimer = { tick: tick, get T(){ return T; }, LIMIT: LIMIT };
+  setInterval(tick, 500);
+  draw();
+})();
+</script>
+</body>
+</html>
