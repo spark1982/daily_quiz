@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 7 Quiz</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Georgia, serif; background: #f5f6fa; color: #111111; font-size: 1rem; }
+
+/* Timer */
+#qzTimerBar {
+  position: sticky; top: 0; z-index: 100;
+  background: #fff; border-bottom: 2px solid #d7dde6;
+  padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+#qzTimerSetup { display: flex; align-items: center; gap: 8px; }
+#qzTimerSetup label { font-size: 0.88rem; color: #555; }
+#qzTimerSetup input { width: 56px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.88rem; }
+#qzTimerStartBtn { background: #1D9E75; color: #fff; border: none; border-radius: 4px; padding: 5px 12px; font-size: 0.88rem; cursor: pointer; }
+#qzTimerRunning { display: none; align-items: center; gap: 10px; }
+#qzTimerRunning span { font-size: 0.88rem; color: #555; }
+#qzCountdown { font-family: monospace; font-size: 1.05rem; font-weight: bold; color: #111; min-width: 56px; }
+#qzPauseBtn { background: #f5a623; color: #fff; border: none; border-radius: 4px; padding: 5px 10px; font-size: 0.82rem; cursor: pointer; }
+#qzResetBtn { background: #e2e8f0; color: #333; border: none; border-radius: 4px; padding: 5px 10px; font-size: 0.82rem; cursor: pointer; }
+
+/* App */
+#appWrap { max-width: 780px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 1.45rem; color: #1D9E75; text-align: center; margin-bottom: 4px; }
+.instruction { text-align: center; font-size: 0.88rem; color: #555; margin-bottom: 10px; }
+#subtitle { text-align: center; font-size: 0.82rem; color: #555; margin-bottom: 14px; }
+
+/* Nav bar */
+#navBar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+#navCount { font-size: 0.88rem; color: #444; white-space: nowrap; }
+#progressBarWrap { flex: 1; height: 7px; background: #d7dde6; border-radius: 4px; min-width: 80px; }
+#progressBarFill { height: 100%; background: #1D9E75; border-radius: 4px; width: 0%; transition: width 0.3s; }
+#jumpToggle { font-size: 0.82rem; color: #185FA5; cursor: pointer; text-decoration: underline; white-space: nowrap; }
+#dotPanel { display: none; max-height: 170px; overflow-y: auto; padding: 8px 0; margin-bottom: 10px; }
+.dotRow { display: flex; flex-wrap: wrap; gap: 5px; }
+.dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #d7dde6; color: #333; font-size: 0.7rem;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-weight: bold; border: 2px solid transparent;
+}
+.dot.correct { background: #1D9E75; color: #fff; }
+.dot.wrong { background: #E24B4A; color: #fff; }
+#resultsPill { display: none; margin-top: 6px; }
+#resultsPill button { background: #1D9E75; color: #fff; border: none; border-radius: 12px; padding: 4px 14px; font-size: 0.82rem; cursor: pointer; }
+
+/* Quiz area */
+#quizArea { display: none; }
+.qnum { font-size: 0.82rem; color: #888; margin-bottom: 6px; }
+.qtag { display: inline-block; background: #e8edf4; color: #444; border-radius: 10px; padding: 2px 10px; font-size: 0.76rem; margin-bottom: 10px; }
+.qtext { font-size: 1.02rem; line-height: 1.65; margin-bottom: 16px; }
+.qtext .underline { text-decoration: underline; }
+.options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+.opt {
+  background: #e8edf4; color: #111111; border: 2px solid transparent;
+  border-radius: 7px; padding: 10px 14px; cursor: pointer;
+  font-size: 0.97rem; line-height: 1.5; text-align: left; transition: background 0.15s;
+}
+.opt:hover { background: #dce3ee; }
+.opt.correct { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+.opt.wrong { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+.explanation {
+  border: 2px solid #f5a623; background: #fffbf0;
+  border-radius: 7px; padding: 12px 14px; font-size: 0.93rem;
+  line-height: 1.6; margin-bottom: 16px; display: none;
+}
+
+/* Bottom nav */
+#bottomNav { display: flex; justify-content: space-between; margin-top: 10px; }
+#prevBtn { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 9px 20px; font-size: 0.95rem; cursor: pointer; }
+#prevBtn:disabled { opacity: 0.4; cursor: default; }
+#nextBtn { background: #1D9E75; color: #fff; border: none; border-radius: 6px; padding: 9px 22px; font-size: 0.95rem; cursor: pointer; }
+
+/* Results */
+#resultsArea { display: none; }
+#resultsArea h2 { color: #1D9E75; text-align: center; margin-bottom: 18px; font-size: 1.3rem; }
+#summaryGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 22px; }
+.sumCard {
+  border-radius: 7px; padding: 10px 8px; text-align: center; cursor: pointer; font-size: 0.82rem;
+}
+.sumCard.correct { background: #E1F5EE; border: 2px solid #1D9E75; color: #085041; }
+.sumCard.wrong { background: #FCEBEB; border: 2px solid #E24B4A; color: #501313; }
+.sumCard.skipped { background: #f5f6fa; border: 2px solid #d7dde6; color: #555; }
+.sumCard .snum { font-weight: bold; font-size: 1rem; }
+#resultsBtns { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+#retryBtn { background: #1D9E75; color: #fff; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+#copyBtn { background: #185FA5; color: #fff; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+#freshBtnOriginal, #freshBtnRandom { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+
+/* Modal */
+#modalOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+#modalOverlay.active { display: flex; }
+#modalBox { background: #fff; border-radius: 10px; padding: 28px 24px; max-width: 360px; width: 90%; text-align: center; }
+#modalBox p { margin-bottom: 20px; font-size: 1rem; line-height: 1.5; }
+#modalBtns { display: flex; gap: 12px; justify-content: center; }
+#modalCancel { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+#modalConfirm { background: #E24B4A; color: #fff; border: none; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+
+/* Fraction display */
+.frac { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; vertical-align: middle; font-size: 0.9em; line-height: 1.2; margin: 0 2px; }
+.frac .num { border-bottom: 1px solid currentColor; padding: 0 2px; }
+.frac .den { padding: 0 2px; }
+
+/* Summation with limits (distinct from .frac — no dividing line) */
+.bigsum { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 4px; }
+.bigsum .bs-sup { font-size: 0.68em; }
+.bigsum .bs-sigma { font-size: 1.5em; margin: 1px 0; }
+.bigsum .bs-sub { font-size: 0.6em; white-space: nowrap; }
+
+/* Hexagonal number diagram */
+.hexdiagram { text-align: center; margin: 14px 0; }
+.hexdiagram svg { max-width: 460px; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="qzTimerBar">
+  <div id="qzTimerSetup">
+    <label>Timer (min):</label>
+    <input type="number" id="qzMinInput" value="20" min="1" max="120">
+    <button id="qzTimerStartBtn" onclick="window.qzStartTimer()">Start Timer</button>
+  </div>
+  <div id="qzTimerRunning">
+    <span>Time Left:</span>
+    <span id="qzCountdown">20:00</span>
+    <button id="qzPauseBtn" onclick="window.qzTogglePause()">Pause</button>
+    <button id="qzResetBtn" onclick="window.qzTimerReset()">Reset</button>
+  </div>
+</div>
+
+<div id="appWrap">
+  <h1>Chapter 7 Quiz</h1>
+  <p class="instruction">Read each problem carefully and select the best answer.</p>
+  <div id="subtitle">Loading...</div>
+
+  <div id="navBar">
+    <span id="navCount">0 / 6</span>
+    <div id="progressBarWrap"><div id="progressBarFill"></div></div>
+    <span id="jumpToggle" onclick="window.toggleDots()">Jump</span>
+  </div>
+  <div id="dotPanel"><div class="dotRow" id="dotRow"></div><div id="resultsPill"><button onclick="window.goResults()">Results</button></div></div>
+
+  <div id="quizArea"></div>
+
+  <div id="bottomNav">
+    <button id="prevBtn" onclick="window.goPrev()">Prev</button>
+    <button id="nextBtn" onclick="window.goNext()">Next</button>
+  </div>
+
+  <div id="resultsArea">
+    <h2>Results</h2>
+    <div id="summaryGrid"></div>
+    <div id="resultsBtns">
+      <button id="retryBtn" onclick="window.retryWrong()">Retry Wrong Ones</button>
+      <button id="copyBtn" onclick="window.copyResults()">Copy All Results</button>
+      <button id="freshBtnOriginal" onclick="window.openFreshModal('original')">Start Fresh (Original Order)</button>
+      <button id="freshBtnRandom" onclick="window.openFreshModal('random')">Start Fresh (Random Order)</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalOverlay">
+  <div id="modalBox">
+    <h3 id="modalTitle" style="margin-bottom:10px;font-size:1.05rem;">Start Fresh (Original Order)?</h3>
+    <p id="modalMsg">Questions will return to their original order, and all progress will be reset.</p>
+    <div id="modalBtns">
+      <button id="modalCancel" onclick="window.closeModal()">Cancel</button>
+      <button id="modalConfirm" onclick="window.doFresh()">Yes, Start Fresh</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var QUIZ_ID = 'ch7_sion_2026';
+  var SK = 'quiz_' + QUIZ_ID + '_v1';
+  var ATT_KEY = 'quiz_' + QUIZ_ID + '_att_v1';
+
+  // Helper for fractions
+  function frac(n, d) {
+    return '<span class="frac"><span class="num">' + n + '</span><span class="den">' + d + '</span></span>';
+  }
+
+  var questions = [{"id": "e1", "section": "Example 7.1", "text": "In square <i>ABCD</i>, each vertex is connected to the midpoints of its two opposite sides, as shown. What is <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>QR</i></span><span style=\"border-top:1.4px solid #111;\"><i>PQ</i></span></span>? (MathCounts)<br><svg viewBox=\"0 0 280 280\" style=\"width:100%;max-width:280px;height:auto;display:block;margin:8px auto;\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Georgia,serif\" font-size=\"15\"><rect x=\"30\" y=\"30\" width=\"220\" height=\"220\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"30.00\" y1=\"250.00\" x2=\"250.00\" y2=\"140.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"30.00\" y1=\"250.00\" x2=\"140.00\" y2=\"30.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"250.00\" y1=\"250.00\" x2=\"140.00\" y2=\"30.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"250.00\" y1=\"250.00\" x2=\"30.00\" y2=\"140.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"250.00\" y1=\"30.00\" x2=\"30.00\" y2=\"140.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"250.00\" y1=\"30.00\" x2=\"140.00\" y2=\"250.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"30.00\" y1=\"30.00\" x2=\"140.00\" y2=\"250.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"30.00\" y1=\"30.00\" x2=\"250.00\" y2=\"140.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"16.80\" y=\"266.00\" text-anchor=\"middle\" font-style=\"italic\">A</text><text x=\"263.20\" y=\"266.00\" text-anchor=\"middle\" font-style=\"italic\">B</text><text x=\"263.20\" y=\"30.60\" text-anchor=\"middle\" font-style=\"italic\">C</text><text x=\"16.80\" y=\"30.60\" text-anchor=\"middle\" font-style=\"italic\">D</text><circle cx=\"118.00\" cy=\"74.00\" r=\"2.6\" fill=\"#111\"/><text x=\"102.00\" y=\"68.00\" text-anchor=\"middle\" font-style=\"italic\">Q</text><circle cx=\"103.33\" cy=\"103.33\" r=\"2.6\" fill=\"#111\"/><text x=\"87.33\" y=\"107.33\" text-anchor=\"middle\" font-style=\"italic\">P</text><circle cx=\"140.00\" cy=\"85.00\" r=\"2.6\" fill=\"#111\"/><text x=\"154.00\" y=\"97.00\" text-anchor=\"middle\" font-style=\"italic\">R</text></svg>", "opts": ["<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>3</span><span style=\"border-top:1.4px solid #111;\">5</span></span>", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>3</span><span style=\"border-top:1.4px solid #111;\">4</span></span>", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">3</span></span>", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">5</span></span>"], "ci": 1, "exp": "<b>What we need:</b> the ratio of two short segments. <i>P</i> and <i>Q</i> lie on the line from <i>A</i> to the midpoint of <i>CD</i>, and <i>R</i> is where two other lines cross. Coordinates make every point exact.<br><br><b>Step 1 &mdash; Coordinates.</b> Let <i>A</i> = (0, 0), <i>B</i> = (2, 0), <i>C</i> = (2, 2), <i>D</i> = (0, 2). Midpoints: <i>AB</i> (1, 0), <i>BC</i> (2, 1), <i>CD</i> (1, 2), <i>DA</i> (0, 1).<br><br><b>Step 2 &mdash; The three lines through <i>P</i>, <i>Q</i>, <i>R</i>.</b> <i>A</i> to (1, 2): <i>y</i> = 2<i>x</i>. <i>D</i> to (2, 1): <i>y</i> = 2 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i></span><span style=\"border-top:1.4px solid #111;\">2</span></span>. <i>C</i> to (0, 1): <i>y</i> = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i></span><span style=\"border-top:1.4px solid #111;\">2</span></span>.<br><br><b>Step 3 &mdash; Intersections.</b> <i>Q</i>: 2<i>x</i> = 2 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i></span><span style=\"border-top:1.4px solid #111;\">2</span></span> &rArr; <i>x</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">5</span></span>, <i>Q</i> = (<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">5</span></span>, <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>8</span><span style=\"border-top:1.4px solid #111;\">5</span></span>). <i>P</i>: 2<i>x</i> = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i></span><span style=\"border-top:1.4px solid #111;\">2</span></span> &rArr; <i>x</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">3</span></span>, <i>P</i> = (<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">3</span></span>, <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">3</span></span>). <i>R</i>: 2 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i></span><span style=\"border-top:1.4px solid #111;\">2</span></span> = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i></span><span style=\"border-top:1.4px solid #111;\">2</span></span> &rArr; <i>x</i> = 1, <i>R</i> = (1, <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>3</span><span style=\"border-top:1.4px solid #111;\">2</span></span>).<br><br><b>Step 4 &mdash; Lengths.</b> <i>PQ</i>: differences (<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">15</span></span>, <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">15</span></span>), length <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">15</span></span><span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>. <i>QR</i>: differences (<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">5</span></span>, &minus;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">10</span></span>), length <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">10</span></span><span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>. Ratio = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">10</span></span> &divide; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">15</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>15</span><span style=\"border-top:1.4px solid #111;\">20</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>3</span><span style=\"border-top:1.4px solid #111;\">4</span></span>.<br><br><b>Answer check:</b> the book&rsquo;s method: <i>PR</i> is parallel to the line from <i>A</i> to (2, 1), so <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>QR</i></span><span style=\"border-top:1.4px solid #111;\"><i>PQ</i></span></span> equals a ratio of parts of that line, and a tangent double-angle computation also gives <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>3</span><span style=\"border-top:1.4px solid #111;\">4</span></span>.<br><br><b>Trap:</b> <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">3</span></span>, <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">5</span></span> and <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>3</span><span style=\"border-top:1.4px solid #111;\">5</span></span> are the kinds of numbers that appear as coordinates in Step 3 &mdash; reading one off instead of computing the ratio gives a wrong answer."}, {"id": "e2", "section": "Example 7.2", "text": "In &triangle;<i>ABC</i>, <i>D</i>, <i>E</i>, and <i>F</i> are points on <i>BC</i> such that <i>AD</i> &perp; <i>BC</i>, <i>AE</i> is the angle bisector of &ang;<i>BAC</i>, and <i>BF</i> = <i>FC</i>. If <i>m</i>&ang;<i>BAD</i> = <i>m</i>&ang;<i>DAE</i> = <i>m</i>&ang;<i>EAF</i> = <i>m</i>&ang;<i>FAC</i> = &alpha;, what is <i>m</i>&ang;<i>BCA</i>?", "opts": ["22.5&deg;", "25&deg;", "30&deg;", "20&deg;"], "ci": 0, "exp": "<b>What we need:</b> angle <i>C</i>. The four equal angles at <i>A</i> fix the angles of the triangle in terms of &alpha;, and the midpoint condition <i>BF</i> = <i>FC</i> gives an equation for &alpha;.<br><br><b>Step 1 &mdash; Angles in terms of &alpha;.</b> In right triangle <i>ABD</i>, &ang;<i>B</i> = 90&deg; &minus; &alpha;. In right triangle <i>ADC</i>, &ang;<i>DAC</i> = 3&alpha;, so &ang;<i>C</i> = 90&deg; &minus; 3&alpha;.<br><br><b>Step 2 &mdash; Law of Sines in &triangle;<i>ABF</i></b> (angle at <i>A</i> is 3&alpha;): <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>BF</i></span><span style=\"border-top:1.4px solid #111;\">sin 3&alpha;</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>AF</i></span><span style=\"border-top:1.4px solid #111;\">sin(90&deg; &minus; &alpha;)</span></span>, so <i>BF</i> = <i>AF</i>&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>sin 3&alpha;</span><span style=\"border-top:1.4px solid #111;\">cos &alpha;</span></span>.<br><br><b>Step 3 &mdash; Law of Sines in &triangle;<i>AFC</i></b> (angle at <i>A</i> is &alpha;, angle at <i>C</i> is 90&deg; &minus; 3&alpha;): <i>FC</i> = <i>AF</i>&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>sin &alpha;</span><span style=\"border-top:1.4px solid #111;\">cos 3&alpha;</span></span>.<br><br><b>Step 4 &mdash; Set them equal.</b> <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>sin 3&alpha;</span><span style=\"border-top:1.4px solid #111;\">cos &alpha;</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>sin &alpha;</span><span style=\"border-top:1.4px solid #111;\">cos 3&alpha;</span></span> &rArr; sin 3&alpha; cos 3&alpha; = sin &alpha; cos &alpha; &rArr; sin 6&alpha; = sin 2&alpha;. Since 6&alpha; &ne; 2&alpha; (&alpha; &gt; 0), we need 6&alpha; = 180&deg; &minus; 2&alpha;, so &alpha; = 22.5&deg;.<br><br><b>Step 5 &mdash; Angle <i>C</i>.</b> &ang;<i>BCA</i> = 90&deg; &minus; 3(22.5&deg;) = 22.5&deg;.<br><br><b>Answer check:</b> &ang;<i>A</i> = 4&alpha; = 90&deg;, &ang;<i>B</i> = 67.5&deg;, &ang;<i>C</i> = 22.5&deg; (sum 180&deg;). In a right triangle the midpoint of the hypotenuse is equidistant from all three vertices, so &ang;<i>FAC</i> = &ang;<i>C</i> = 22.5&deg; = &alpha;. &#10003;<br><br><b>Trap:</b> 20&deg;, 25&deg; and 30&deg; are close values; only &alpha; = 22.5&deg; makes <i>F</i> the exact midpoint."}, {"id": "e3", "section": "Example 7.3", "text": "Both right triangle <i>ABC</i> and isosceles triangle <i>BCD</i>, as shown, have height 5 cm from base <i>BC</i> = 12 cm. What is the area of &triangle;<i>BCE</i>? (MathCounts)<br><svg viewBox=\"0 0 324 155\" style=\"width:100%;max-width:324px;height:auto;display:block;margin:8px auto;\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Georgia,serif\" font-size=\"15\"><line x1=\"30.00\" y1=\"135.00\" x2=\"294.00\" y2=\"135.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"30.00\" y1=\"135.00\" x2=\"30.00\" y2=\"25.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"30.00\" y1=\"25.00\" x2=\"294.00\" y2=\"135.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"30.00\" y1=\"135.00\" x2=\"162.00\" y2=\"25.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"162.00\" y1=\"25.00\" x2=\"294.00\" y2=\"135.00\" stroke=\"#111\" stroke-width=\"1.4\"/><polyline points=\"30.0,121.8 43.2,121.8 43.2,135.0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.2\"/><text x=\"16.80\" y=\"30.00\" text-anchor=\"middle\" font-style=\"italic\">A</text><text x=\"16.80\" y=\"140.00\" text-anchor=\"middle\" font-style=\"italic\">B</text><text x=\"307.20\" y=\"140.00\" text-anchor=\"middle\" font-style=\"italic\">C</text><text x=\"162.00\" y=\"18.00\" text-anchor=\"middle\" font-style=\"italic\">D</text><text x=\"118.00\" y=\"52.67\" text-anchor=\"middle\" font-style=\"italic\">E</text><circle cx=\"118.00\" cy=\"61.67\" r=\"2.6\" fill=\"#111\"/></svg>", "opts": ["21 cm<sup>2</sup>", "18 cm<sup>2</sup>", "24 cm<sup>2</sup>", "20 cm<sup>2</sup>"], "ci": 3, "exp": "<b>What we need:</b> the area of &triangle;<i>BCE</i>, whose base <i>BC</i> = 12 is known. We only need the height of <i>E</i> above <i>BC</i>.<br><br><b>Step 1 &mdash; Coordinates.</b> <i>B</i> = (0, 0), <i>C</i> = (12, 0), <i>A</i> = (0, 5) (right angle at <i>B</i>), and <i>D</i> = (6, 5) (the apex of the isosceles triangle is above the midpoint of <i>BC</i>).<br><br><b>Step 2 &mdash; Lines.</b> <i>BD</i>: <i>y</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>5</span><span style=\"border-top:1.4px solid #111;\">6</span></span><i>x</i>. <i>AC</i>: <i>y</i> = &minus;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>5</span><span style=\"border-top:1.4px solid #111;\">12</span></span>(<i>x</i> &minus; 12).<br><br><b>Step 3 &mdash; Intersection <i>E</i>.</b> <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>5</span><span style=\"border-top:1.4px solid #111;\">6</span></span><i>x</i> = &minus;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>5</span><span style=\"border-top:1.4px solid #111;\">12</span></span><i>x</i> + 5 &rArr; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>15</span><span style=\"border-top:1.4px solid #111;\">12</span></span><i>x</i> = 5 &rArr; <i>x</i> = 4, and <i>y</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>5</span><span style=\"border-top:1.4px solid #111;\">6</span></span>&middot;4 = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>10</span><span style=\"border-top:1.4px solid #111;\">3</span></span>.<br><br><b>Step 4 &mdash; Area.</b> [<i>BCE</i>] = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&middot;12&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>10</span><span style=\"border-top:1.4px solid #111;\">3</span></span> = 20 cm<sup>2</sup>.<br><br><b>Answer check:</b> <i>E</i> = (4, <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>10</span><span style=\"border-top:1.4px solid #111;\">3</span></span>) is on <i>AC</i>: &minus;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>5</span><span style=\"border-top:1.4px solid #111;\">12</span></span>(4 &minus; 12) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>40</span><span style=\"border-top:1.4px solid #111;\">12</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>10</span><span style=\"border-top:1.4px solid #111;\">3</span></span>. &#10003;<br><br><b>Trap:</b> 24 would come from a height of 4; 18 and 21 come from small slips in the intersection. The height must be exactly <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>10</span><span style=\"border-top:1.4px solid #111;\">3</span></span>."}, {"id": "e4", "section": "Example 7.4", "text": "The grid below contains six rows with six points in each row. Points that are adjacent either horizontally or vertically are a distance two apart. Find the area of the irregularly shaped ten sided figure shown. (Purple Comet)<br><svg viewBox=\"0 0 210 210\" style=\"width:100%;max-width:210px;height:auto;display:block;margin:8px auto;\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Georgia,serif\" font-size=\"15\"><circle cx=\"20.00\" cy=\"20.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"20.00\" cy=\"54.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"20.00\" cy=\"88.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"20.00\" cy=\"122.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"20.00\" cy=\"156.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"20.00\" cy=\"190.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"54.00\" cy=\"20.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"54.00\" cy=\"54.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"54.00\" cy=\"88.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"54.00\" cy=\"122.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"54.00\" cy=\"156.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"54.00\" cy=\"190.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"88.00\" cy=\"20.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"88.00\" cy=\"54.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"88.00\" cy=\"88.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"88.00\" cy=\"122.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"88.00\" cy=\"156.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"88.00\" cy=\"190.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"122.00\" cy=\"20.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"122.00\" cy=\"54.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"122.00\" cy=\"88.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"122.00\" cy=\"122.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"122.00\" cy=\"156.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"122.00\" cy=\"190.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"156.00\" cy=\"20.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"156.00\" cy=\"54.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"156.00\" cy=\"88.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"156.00\" cy=\"122.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"156.00\" cy=\"156.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"156.00\" cy=\"190.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"190.00\" cy=\"20.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"190.00\" cy=\"54.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"190.00\" cy=\"88.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"190.00\" cy=\"122.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"190.00\" cy=\"156.00\" r=\"2.6\" fill=\"#111\"/><circle cx=\"190.00\" cy=\"190.00\" r=\"2.6\" fill=\"#111\"/><polygon points=\"54,20 88,54 122,20 190,20 156,54 156,88 190,156 156,190 54,156 20,54\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.5\"/></svg>", "opts": ["66", "64", "62", "68"], "ci": 0, "exp": "<b>What we need:</b> the area of a lattice polygon. Pick&rsquo;s Theorem does this by counting points: <i>A</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>B</i></span><span style=\"border-top:1.4px solid #111;\">2</span></span> + <i>I</i> &minus; 1, where <i>B</i> = lattice points on the boundary and <i>I</i> = lattice points strictly inside.<br><br><b>Step 1 &mdash; Use spacing 1 first.</b> Treat neighboring dots as 1 apart. Counting on the figure: the 10 vertices plus one more dot on the long top edge give <i>B</i> = 11; the dots strictly inside number <i>I</i> = 12.<br><br><b>Step 2 &mdash; Pick&rsquo;s Theorem.</b> <i>A</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>11</span><span style=\"border-top:1.4px solid #111;\">2</span></span> + 12 &minus; 1 = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>33</span><span style=\"border-top:1.4px solid #111;\">2</span></span>.<br><br><b>Step 3 &mdash; Rescale.</b> The real spacing is 2, so every length doubles and every area is multiplied by 2<sup>2</sup> = 4: 4&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>33</span><span style=\"border-top:1.4px solid #111;\">2</span></span> = 66.<br><br><b>Answer check:</b> the shoelace formula on the vertex coordinates (spacing 1) gives exactly <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>33</span><span style=\"border-top:1.4px solid #111;\">2</span></span> as well, and also confirms <i>B</i> = 11, <i>I</i> = 12.<br><br><b>Trap:</b> forgetting the dot in the middle of the top edge gives <i>B</i> = 10 and 4&middot;16 = 64; counting one extra boundary dot gives 68. Counting carefully is the whole problem."}, {"id": "e5", "section": "Example 7.5", "text": "In the triangle shown, <i>AD</i> = 9 and <i>DC</i> = 7. <i>DM</i> is the perpendicular bisector of <i>BC</i> and <i>BD</i> bisects &ang;<i>ABC</i>. Find the area of &triangle;<i>ABD</i>. (AMC 12)<br><svg viewBox=\"0 0 311 159\" style=\"width:100%;max-width:311px;height:auto;display:block;margin:8px auto;\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Georgia,serif\" font-size=\"15\"><line x1=\"25.00\" y1=\"131.31\" x2=\"281.00\" y2=\"131.31\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"25.00\" y1=\"131.31\" x2=\"181.44\" y2=\"20.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"181.44\" y1=\"20.00\" x2=\"281.00\" y2=\"131.31\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"181.44\" y1=\"20.00\" x2=\"169.00\" y2=\"131.31\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"169.00\" y1=\"131.31\" x2=\"231.22\" y2=\"75.65\" stroke=\"#111\" stroke-width=\"1.4\"/><polyline points=\"237.6,82.8 230.5,89.2 224.1,82.1\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.1\"/><text x=\"13.80\" y=\"136.31\" text-anchor=\"middle\" font-style=\"italic\">A</text><text x=\"181.44\" y=\"13.00\" text-anchor=\"middle\" font-style=\"italic\">B</text><text x=\"292.20\" y=\"136.31\" text-anchor=\"middle\" font-style=\"italic\">C</text><text x=\"169.00\" y=\"149.31\" text-anchor=\"middle\" font-style=\"italic\">D</text><text x=\"243.22\" y=\"69.65\" text-anchor=\"middle\" font-style=\"italic\">M</text></svg>", "opts": ["16<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>", "12<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>", "14<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">3</span></span>", "14<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>"], "ci": 3, "exp": "<b>What we need:</b> the area of &triangle;<i>ABD</i>. We already know <i>AD</i> = 9; we find <i>BD</i> and <i>AB</i>, then use Heron&rsquo;s formula.<br><br><b>Step 1 &mdash; <i>BD</i>.</b> <i>D</i> lies on the perpendicular bisector of <i>BC</i>, so it is equally far from <i>B</i> and <i>C</i>: <i>BD</i> = <i>DC</i> = 7.<br><br><b>Step 2 &mdash; Angle Bisector Theorem.</b> <i>BD</i> bisects &ang;<i>B</i>, so <i>AB</i> : <i>BC</i> = <i>AD</i> : <i>DC</i> = 9 : 7. Let <i>AB</i> = 9<i>x</i>, <i>BC</i> = 7<i>x</i>.<br><br><b>Step 3 &mdash; Stewart&rsquo;s Theorem</b> for cevian <i>BD</i> in &triangle;<i>ABC</i> (<i>AC</i> = 16): <i>AB</i><sup>2</sup>&middot;<i>DC</i> + <i>BC</i><sup>2</sup>&middot;<i>AD</i> = <i>AC</i>(<i>BD</i><sup>2</sup> + <i>AD</i>&middot;<i>DC</i>): (9<i>x</i>)<sup>2</sup>&middot;7 + (7<i>x</i>)<sup>2</sup>&middot;9 = 16(49 + 63). So 567<i>x</i><sup>2</sup> + 441<i>x</i><sup>2</sup> = 1792, 1008<i>x</i><sup>2</sup> = 1792, <i>x</i><sup>2</sup> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>16</span><span style=\"border-top:1.4px solid #111;\">9</span></span>, <i>x</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">3</span></span>. Hence <i>AB</i> = 12.<br><br><b>Step 4 &mdash; Heron.</b> Sides 12, 9, 7; semiperimeter <i>s</i> = 14. Area = <span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">14&middot;(14 &minus; 12)&middot;(14 &minus; 9)&middot;(14 &minus; 7)</span></span> = <span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">14&middot;2&middot;5&middot;7</span></span> = <span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">980</span></span> = 14<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>.<br><br><b>Answer check:</b> placing <i>A</i> = (0, 0), <i>C</i> = (16, 0), <i>D</i> = (9, 0), the point <i>B</i> with <i>AB</i> = 12, <i>BD</i> = 7 has height <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>28<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span></span><span style=\"border-top:1.4px solid #111;\">9</span></span>; area = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&middot;9&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>28<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span></span><span style=\"border-top:1.4px solid #111;\">9</span></span> = 14<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>, and <i>BC</i> comes out as <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>28</span><span style=\"border-top:1.4px solid #111;\">3</span></span> = 7&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">3</span></span>. &#10003;<br><br><b>Trap:</b> 980 = 196&middot;5, so the root is 14<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span>, not 14<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">3</span></span>; 12<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span> and 16<span style=\"display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap;line-height:1.25;\"><svg viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" style=\"width:0.62em;height:auto;align-self:stretch;overflow:visible;flex:none;margin-top:0.7px;\"><path d=\"M0.5,11.5 L2.8,10.2 L5.6,19.3 L10,0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/></svg><span style=\"border-top:1.4px solid #111;padding:1px 3px 0 2px;\">5</span></span> come from using the wrong side lengths in Heron."}, {"id": "e6", "section": "Example 7.6", "text": "The bases of a trapezoid have lengths 10 and <i>x</i>, and the legs have lengths 4 and 5. What is the sum of the four positive integers less than 19 which cannot be a value of <i>x</i>?", "opts": ["31", "29", "30", "32"], "ci": 0, "exp": "<b>What we need:</b> which integers <i>x</i> from 1 to 18 cannot be the other base.<br><br><b>Step 1 &mdash; Reduce to a triangle.</b> Slide one leg parallel to itself along the bases (draw a line through an end of the shorter base parallel to a leg). This cuts off a triangle with sides 4, 5 and |10 &minus; <i>x</i>| (the difference of the bases). A real trapezoid exists exactly when this triangle exists with positive area.<br><br><b>Step 2 &mdash; Triangle inequality.</b> 5 &minus; 4 &lt; |10 &minus; <i>x</i>| &lt; 5 + 4, i.e. 1 &lt; |10 &minus; <i>x</i>| &lt; 9. Also <i>x</i> &ne; 10 (equal bases would make a parallelogram, which needs equal legs).<br><br><b>Step 3 &mdash; List the failures.</b> |10 &minus; <i>x</i>| &le; 1 for <i>x</i> = 9, 10, 11; |10 &minus; <i>x</i>| &ge; 9 for <i>x</i> = 1 (and 19, which is not less than 19). So the four impossible values are 1, 9, 10, 11.<br><br><b>Step 4 &mdash; Sum.</b> 1 + 9 + 10 + 11 = 31.<br><br><b>Answer check:</b> each allowed value works: e.g. <i>x</i> = 2 gives the triangle 4, 5, 8; <i>x</i> = 18 gives 4, 5, 8; <i>x</i> = 12 gives 4, 5, 2 &mdash; all valid triangles.<br><br><b>Trap:</b> the boundary cases |10 &minus; <i>x</i>| = 1 and 9 are <i>degenerate</i> (flat) triangles, so they fail too. Missing one of 1, 9, 11 gives 30, 22 or 20; the close choices 29, 30, 32 catch small slips."}];
+
+  var totalQ = questions.length;
+  var ORDER_KEY = SK + '_order_v1';
+  function identityOrder(){var a=[];for(var i=0;i<totalQ;i++)a.push(i);return a;}
+  function isValidOrder(o){if(!Array.isArray(o)||o.length!==totalQ)return false;var seen={};for(var i=0;i<o.length;i++){if(typeof o[i]!=='number'||o[i]<0||o[i]>=totalQ||seen[o[i]])return false;seen[o[i]]=true;}return true;}
+  function loadOrder(){try{var o=JSON.parse(localStorage.getItem(ORDER_KEY)||'null');return isValidOrder(o)?o:null;}catch(e){return null;}}
+  function saveOrder(o){localStorage.setItem(ORDER_KEY,JSON.stringify(o));}
+  function randomOrder(){var a=identityOrder();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t;}return a;}
+  var currentOrder = loadOrder() || identityOrder();
+  saveOrder(currentOrder);
+  var pendingFreshMode = 'original';
+
+  var state = {
+    cur: 0,
+    answers: {},
+    shuffles: {},
+    showResults: false,
+    retryMode: false,
+    retryList: []
+  };
+
+  function getList() {
+    if (state.retryMode) return state.retryList;
+    var l = [];
+    for (var i = 0; i < totalQ; i++) l.push(i);
+    return l;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(SK);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (typeof s.answers !== 'object' || typeof s.shuffles !== 'object') return;
+      if (s.retryMode && !Array.isArray(s.retryList)) return;
+      var listLen = s.retryMode ? s.retryList.length : totalQ;
+      if (typeof s.cur !== 'number' || s.cur < 0 || s.cur >= listLen) return;
+      state = s;
+    } catch(e) {
+      localStorage.removeItem(SK);
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(SK, JSON.stringify(state));
+  }
+
+  function getShuffleFor(idx) {
+    if (state.shuffles[idx]) return state.shuffles[idx];
+    var q = questions[idx];
+    var arr = q.opts.map(function(o, i){ return i; });
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    state.shuffles[idx] = arr;
+    return arr;
+  }
+
+  function answeredCount() {
+    return Object.keys(state.answers).length;
+  }
+
+  function updateNav() {
+    var list = getList();
+    var ac = 0;
+    for (var k = 0; k < list.length; k++) {
+      if (state.answers[currentOrder[list[k]]] !== undefined) ac++;
+    }
+    document.getElementById('navCount').textContent = ac + ' / ' + list.length;
+    document.getElementById('progressBarFill').style.width = (ac / list.length * 100) + '%';
+    // dots
+    var dr = document.getElementById('dotRow');
+    dr.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var d = document.createElement('span');
+      d.className = 'dot';
+      if (state.answers[qi] !== undefined) {
+        var q = questions[qi];
+        var shuffle = getShuffleFor(qi);
+        var chosen = shuffle[state.answers[qi]];
+        d.className = 'dot ' + (chosen === q.ci ? 'correct' : 'wrong');
+      }
+      d.textContent = i + 1;
+      (function(ii){ d.onclick = function(){ window.jumpTo(ii); }; })(i);
+      dr.appendChild(d);
+    }
+    // show results pill if all answered
+    var rp = document.getElementById('resultsPill');
+    rp.style.display = (ac === list.length) ? 'block' : 'none';
+    // subtitle
+    var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+    document.getElementById('subtitle').textContent = 'Chapter 7 | Total Attempts: ' + att;
+  }
+
+  function render() {
+    updateNav();
+    if (state.showResults) {
+      showResultsScreen();
+      return;
+    }
+    document.getElementById('resultsArea').style.display = 'none';
+    document.getElementById('quizArea').style.display = 'block';
+
+    var list = getList();
+    var posInOrder = list[state.cur];
+    var idx = currentOrder[posInOrder];
+    var q = questions[idx];
+    var shuffle = getShuffleFor(idx);
+    var answered = state.answers[idx] !== undefined;
+
+    var html = '<div class="qnum">Question ' + (state.cur + 1) + ' of ' + list.length + '</div>';
+    html += '<div class="qtag">' + q.section + '</div>';
+    // Format question text - handle newlines
+    var qtextFormatted = q.text.replace(/\n/g, '<br>');
+    html += '<div class="qtext">' + qtextFormatted + '</div>';
+    html += '<div class="options">';
+    for (var i = 0; i < shuffle.length; i++) {
+      var origIdx = shuffle[i];
+      var cls = 'opt';
+      if (answered) {
+        if (i === state.answers[idx]) {
+          cls += (origIdx === q.ci) ? ' correct' : ' wrong';
+        } else if (origIdx === q.ci) {
+          cls += ' correct';
+        }
+      }
+      var disabled = answered ? 'style="cursor:default"' : '';
+      html += '<button class="' + cls + '" onclick="window.chooseOpt(' + i + ')" ' + disabled + '>' + q.opts[origIdx] + '</button>';
+    }
+    html += '</div>';
+    // explanation: show only on wrong answer (math competition style for all)
+    if (answered) {
+      var chosenOrig = shuffle[state.answers[idx]];
+      var isWrong = chosenOrig !== q.ci;
+      if (isWrong) {
+        html += '<div class="explanation" style="display:block">' + q.exp + '</div>';
+      }
+    }
+    document.getElementById('quizArea').innerHTML = html;
+
+    // Prev/Next
+    document.getElementById('prevBtn').disabled = (state.cur === 0);
+    var isLast = (state.cur === list.length - 1);
+    var nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = isLast ? 'See Results →' : 'Next';
+
+    document.getElementById('bottomNav').style.display = 'flex';
+  }
+
+  function showResultsScreen() {
+    document.getElementById('quizArea').style.display = 'none';
+    document.getElementById('bottomNav').style.display = 'none';
+    document.getElementById('resultsArea').style.display = 'block';
+
+    var list = getList();
+    var h2 = document.querySelector('#resultsArea h2');
+    if (h2) h2.textContent = state.retryMode ? 'Retry Results' : 'Results';
+
+    var grid = document.getElementById('summaryGrid');
+    grid.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var q = questions[qi];
+      var card = document.createElement('div');
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      if (state.answers[qi] === undefined) {
+        card.className = 'sumCard skipped';
+        card.innerHTML = '<div class="snum">Q' + (i+1) + '</div><div>Skipped</div>';
+      } else {
+        var chosenOrig = shuffle[state.answers[qi]];
+        var correct = chosenOrig === q.ci;
+        card.className = 'sumCard ' + (correct ? 'correct' : 'wrong');
+        card.innerHTML = '<div class="snum">Q' + (i+1) + '</div><div>' + (correct ? 'Correct' : 'Wrong') + '</div>';
+      }
+      (function(ii){ card.onclick = function(){ state.showResults = false; state.cur = ii; render(); }; })(i);
+      grid.appendChild(card);
+    }
+    var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+    document.getElementById('subtitle').textContent = 'Chapter 7 | Total Attempts: ' + att;
+  }
+
+  window.chooseOpt = function(i) {
+    var list = getList();
+    var posInOrder = list[state.cur];
+    var qi = currentOrder[posInOrder];
+    if (state.answers[qi] !== undefined) return;
+    state.answers[qi] = i;
+    saveState();
+    render();
+  };
+
+  window.goPrev = function() {
+    if (state.cur > 0) { state.cur--; saveState(); render(); }
+  };
+
+  window.goNext = function() {
+    var list = getList();
+    if (state.cur === list.length - 1) {
+      window.goResults();
+    } else {
+      state.cur++;
+      saveState();
+      render();
+    }
+  };
+
+  window.goResults = function() {
+    if (!state.retryMode) {
+      var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+      localStorage.setItem(ATT_KEY, att + 1);
+    }
+    state.showResults = true;
+    saveState();
+    render();
+  };
+
+  window.jumpTo = function(i) {
+    state.showResults = false;
+    state.cur = i;
+    saveState();
+    render();
+  };
+
+  window.toggleDots = function() {
+    var dp = document.getElementById('dotPanel');
+    dp.style.display = dp.style.display === 'block' ? 'none' : 'block';
+  };
+
+  window.retryWrong = function() {
+    var list = getList();
+    var wrongs = [];
+    for (var k = 0; k < list.length; k++) {
+      var posInOrder = list[k];
+      var qi = currentOrder[posInOrder];
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      if (state.answers[qi] !== undefined) {
+        var chosenOrig = shuffle[state.answers[qi]];
+        if (chosenOrig !== questions[qi].ci) {
+          wrongs.push(posInOrder);
+        }
+      }
+    }
+    if (wrongs.length === 0) return;
+    for (var j = 0; j < wrongs.length; j++) {
+      var qiWrong = currentOrder[wrongs[j]];
+      delete state.answers[qiWrong];
+      delete state.shuffles[qiWrong];
+    }
+    state.retryMode = true;
+    state.retryList = wrongs;
+    state.showResults = false;
+    state.cur = 0;
+    saveState();
+    render();
+  };
+
+  window.copyResults = function() {
+    var list = getList();
+    var lines = ['Chapter 7 Quiz Results'];
+    var correct = 0;
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var q = questions[qi];
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      var status = 'Skipped';
+      if (state.answers[qi] !== undefined) {
+        var chosenOrig = shuffle[state.answers[qi]];
+        status = (chosenOrig === q.ci) ? 'Correct' : 'Wrong';
+        if (status === 'Correct') correct++;
+      }
+      lines.push('Q' + (i+1) + ' (' + q.section + '): ' + status);
+    }
+    lines.push('Score: ' + correct + ' / ' + list.length);
+    navigator.clipboard.writeText(lines.join('\n')).catch(function(){});
+  };
+
+  window.openFreshModal = function(mode) {
+    pendingFreshMode = mode;
+    if (mode === 'random') {
+      document.getElementById('modalTitle').textContent = 'Start Fresh (Random Order)?';
+      document.getElementById('modalMsg').textContent = 'Questions will be reshuffled into a new random order, and all progress will be reset.';
+    } else {
+      document.getElementById('modalTitle').textContent = 'Start Fresh (Original Order)?';
+      document.getElementById('modalMsg').textContent = 'Questions will return to their original order, and all progress will be reset.';
+    }
+    document.getElementById('modalOverlay').classList.add('active');
+  };
+
+  window.doFresh = function() {
+    localStorage.removeItem(SK);
+    currentOrder = (pendingFreshMode === 'random') ? randomOrder() : identityOrder();
+    saveOrder(currentOrder);
+    state = { cur: 0, answers: {}, shuffles: {}, showResults: false, retryMode: false, retryList: [] };
+    window.qzTimerReset();
+    closeModal();
+    render();
+  };
+
+  window.closeModal = function() {
+    document.getElementById('modalOverlay').classList.remove('active');
+  };
+
+  // Init
+  loadState();
+  render();
+})();
+
+// Timer IIFE
+(function(){
+  var TIMER_KEY = 'qzTimer_ch7_sion_2026';
+  var timerInterval = null;
+  var pausedRemaining = null;
+  var startedAt = null;
+  var totalSecs = null;
+
+  function fmt(s) {
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function tick() {
+    var elapsed = Math.floor((Date.now() - startedAt) / 1000);
+    var remaining = totalSecs - elapsed;
+    if (remaining <= 0) {
+      remaining = 0;
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    var el = document.getElementById('qzCountdown');
+    el.textContent = remaining === 0 ? "Time's Up" : fmt(remaining);
+    var pct = remaining / totalSecs;
+    if (pct <= 0.10) { el.style.color = '#E24B4A'; }
+    else if (pct <= 0.25) { el.style.color = '#f5a623'; }
+    else { el.style.color = '#111'; }
+  }
+
+  window.qzStartTimer = function() {
+    var mins = parseInt(document.getElementById('qzMinInput').value) || 20;
+    totalSecs = mins * 60;
+    pausedRemaining = null;
+    startedAt = Date.now();
+    document.getElementById('qzTimerSetup').style.display = 'none';
+    var run = document.getElementById('qzTimerRunning');
+    run.style.display = 'flex';
+    document.getElementById('qzPauseBtn').textContent = 'Pause';
+    clearInterval(timerInterval);
+    tick();
+    timerInterval = setInterval(tick, 500);
+  };
+
+  window.qzTogglePause = function() {
+    var btn = document.getElementById('qzPauseBtn');
+    if (btn.textContent === 'Pause') {
+      // pause
+      clearInterval(timerInterval);
+      timerInterval = null;
+      var elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      pausedRemaining = Math.max(0, totalSecs - elapsed);
+      btn.textContent = 'Resume';
+    } else {
+      // resume
+      startedAt = Date.now() - (totalSecs - pausedRemaining) * 1000;
+      pausedRemaining = null;
+      timerInterval = setInterval(tick, 500);
+      btn.textContent = 'Pause';
+    }
+  };
+
+  window.qzTimerReset = function() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    pausedRemaining = null;
+    startedAt = null;
+    totalSecs = null;
+    document.getElementById('qzCountdown').textContent = '00:00';
+    document.getElementById('qzCountdown').style.color = '#111';
+    document.getElementById('qzTimerRunning').style.display = 'none';
+    document.getElementById('qzTimerSetup').style.display = 'flex';
+    localStorage.removeItem('qzTimer_ch7_sion_2026');
+  };
+})();
+</script>
+</body>
+</html>

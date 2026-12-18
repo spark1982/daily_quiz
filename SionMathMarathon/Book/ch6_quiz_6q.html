@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 6 Quiz</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Georgia, serif; background: #f5f6fa; color: #111111; font-size: 1rem; }
+
+/* Timer */
+#qzTimerBar {
+  position: sticky; top: 0; z-index: 100;
+  background: #fff; border-bottom: 2px solid #d7dde6;
+  padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+#qzTimerSetup { display: flex; align-items: center; gap: 8px; }
+#qzTimerSetup label { font-size: 0.88rem; color: #555; }
+#qzTimerSetup input { width: 56px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.88rem; }
+#qzTimerStartBtn { background: #1D9E75; color: #fff; border: none; border-radius: 4px; padding: 5px 12px; font-size: 0.88rem; cursor: pointer; }
+#qzTimerRunning { display: none; align-items: center; gap: 10px; }
+#qzTimerRunning span { font-size: 0.88rem; color: #555; }
+#qzCountdown { font-family: monospace; font-size: 1.05rem; font-weight: bold; color: #111; min-width: 56px; }
+#qzPauseBtn { background: #f5a623; color: #fff; border: none; border-radius: 4px; padding: 5px 10px; font-size: 0.82rem; cursor: pointer; }
+#qzResetBtn { background: #e2e8f0; color: #333; border: none; border-radius: 4px; padding: 5px 10px; font-size: 0.82rem; cursor: pointer; }
+
+/* App */
+#appWrap { max-width: 780px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 1.45rem; color: #1D9E75; text-align: center; margin-bottom: 4px; }
+.instruction { text-align: center; font-size: 0.88rem; color: #555; margin-bottom: 10px; }
+#subtitle { text-align: center; font-size: 0.82rem; color: #555; margin-bottom: 14px; }
+
+/* Nav bar */
+#navBar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+#navCount { font-size: 0.88rem; color: #444; white-space: nowrap; }
+#progressBarWrap { flex: 1; height: 7px; background: #d7dde6; border-radius: 4px; min-width: 80px; }
+#progressBarFill { height: 100%; background: #1D9E75; border-radius: 4px; width: 0%; transition: width 0.3s; }
+#jumpToggle { font-size: 0.82rem; color: #185FA5; cursor: pointer; text-decoration: underline; white-space: nowrap; }
+#dotPanel { display: none; max-height: 170px; overflow-y: auto; padding: 8px 0; margin-bottom: 10px; }
+.dotRow { display: flex; flex-wrap: wrap; gap: 5px; }
+.dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #d7dde6; color: #333; font-size: 0.7rem;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-weight: bold; border: 2px solid transparent;
+}
+.dot.correct { background: #1D9E75; color: #fff; }
+.dot.wrong { background: #E24B4A; color: #fff; }
+#resultsPill { display: none; margin-top: 6px; }
+#resultsPill button { background: #1D9E75; color: #fff; border: none; border-radius: 12px; padding: 4px 14px; font-size: 0.82rem; cursor: pointer; }
+
+/* Quiz area */
+#quizArea { display: none; }
+.qnum { font-size: 0.82rem; color: #888; margin-bottom: 6px; }
+.qtag { display: inline-block; background: #e8edf4; color: #444; border-radius: 10px; padding: 2px 10px; font-size: 0.76rem; margin-bottom: 10px; }
+.qtext { font-size: 1.02rem; line-height: 1.65; margin-bottom: 16px; }
+.qtext .underline { text-decoration: underline; }
+.options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+.opt {
+  background: #e8edf4; color: #111111; border: 2px solid transparent;
+  border-radius: 7px; padding: 10px 14px; cursor: pointer;
+  font-size: 0.97rem; line-height: 1.5; text-align: left; transition: background 0.15s;
+}
+.opt:hover { background: #dce3ee; }
+.opt.correct { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+.opt.wrong { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+.explanation {
+  border: 2px solid #f5a623; background: #fffbf0;
+  border-radius: 7px; padding: 12px 14px; font-size: 0.93rem;
+  line-height: 1.6; margin-bottom: 16px; display: none;
+}
+
+/* Bottom nav */
+#bottomNav { display: flex; justify-content: space-between; margin-top: 10px; }
+#prevBtn { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 9px 20px; font-size: 0.95rem; cursor: pointer; }
+#prevBtn:disabled { opacity: 0.4; cursor: default; }
+#nextBtn { background: #1D9E75; color: #fff; border: none; border-radius: 6px; padding: 9px 22px; font-size: 0.95rem; cursor: pointer; }
+
+/* Results */
+#resultsArea { display: none; }
+#resultsArea h2 { color: #1D9E75; text-align: center; margin-bottom: 18px; font-size: 1.3rem; }
+#summaryGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 22px; }
+.sumCard {
+  border-radius: 7px; padding: 10px 8px; text-align: center; cursor: pointer; font-size: 0.82rem;
+}
+.sumCard.correct { background: #E1F5EE; border: 2px solid #1D9E75; color: #085041; }
+.sumCard.wrong { background: #FCEBEB; border: 2px solid #E24B4A; color: #501313; }
+.sumCard.skipped { background: #f5f6fa; border: 2px solid #d7dde6; color: #555; }
+.sumCard .snum { font-weight: bold; font-size: 1rem; }
+#resultsBtns { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+#retryBtn { background: #1D9E75; color: #fff; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+#copyBtn { background: #185FA5; color: #fff; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+#freshBtnOriginal, #freshBtnRandom { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+
+/* Modal */
+#modalOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+#modalOverlay.active { display: flex; }
+#modalBox { background: #fff; border-radius: 10px; padding: 28px 24px; max-width: 360px; width: 90%; text-align: center; }
+#modalBox p { margin-bottom: 20px; font-size: 1rem; line-height: 1.5; }
+#modalBtns { display: flex; gap: 12px; justify-content: center; }
+#modalCancel { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+#modalConfirm { background: #E24B4A; color: #fff; border: none; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+
+/* Fraction display */
+.frac { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; vertical-align: middle; font-size: 0.9em; line-height: 1.2; margin: 0 2px; }
+.frac .num { border-bottom: 1px solid currentColor; padding: 0 2px; }
+.frac .den { padding: 0 2px; }
+
+/* Summation with limits (distinct from .frac — no dividing line) */
+.bigsum { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 4px; }
+.bigsum .bs-sup { font-size: 0.68em; }
+.bigsum .bs-sigma { font-size: 1.5em; margin: 1px 0; }
+.bigsum .bs-sub { font-size: 0.6em; white-space: nowrap; }
+
+/* Hexagonal number diagram */
+.hexdiagram { text-align: center; margin: 14px 0; }
+.hexdiagram svg { max-width: 460px; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="qzTimerBar">
+  <div id="qzTimerSetup">
+    <label>Timer (min):</label>
+    <input type="number" id="qzMinInput" value="20" min="1" max="120">
+    <button id="qzTimerStartBtn" onclick="window.qzStartTimer()">Start Timer</button>
+  </div>
+  <div id="qzTimerRunning">
+    <span>Time Left:</span>
+    <span id="qzCountdown">20:00</span>
+    <button id="qzPauseBtn" onclick="window.qzTogglePause()">Pause</button>
+    <button id="qzResetBtn" onclick="window.qzTimerReset()">Reset</button>
+  </div>
+</div>
+
+<div id="appWrap">
+  <h1>Chapter 6 Quiz</h1>
+  <p class="instruction">Read each problem carefully and select the best answer.</p>
+  <div id="subtitle">Loading...</div>
+
+  <div id="navBar">
+    <span id="navCount">0 / 6</span>
+    <div id="progressBarWrap"><div id="progressBarFill"></div></div>
+    <span id="jumpToggle" onclick="window.toggleDots()">Jump</span>
+  </div>
+  <div id="dotPanel"><div class="dotRow" id="dotRow"></div><div id="resultsPill"><button onclick="window.goResults()">Results</button></div></div>
+
+  <div id="quizArea"></div>
+
+  <div id="bottomNav">
+    <button id="prevBtn" onclick="window.goPrev()">Prev</button>
+    <button id="nextBtn" onclick="window.goNext()">Next</button>
+  </div>
+
+  <div id="resultsArea">
+    <h2>Results</h2>
+    <div id="summaryGrid"></div>
+    <div id="resultsBtns">
+      <button id="retryBtn" onclick="window.retryWrong()">Retry Wrong Ones</button>
+      <button id="copyBtn" onclick="window.copyResults()">Copy All Results</button>
+      <button id="freshBtnOriginal" onclick="window.openFreshModal('original')">Start Fresh (Original Order)</button>
+      <button id="freshBtnRandom" onclick="window.openFreshModal('random')">Start Fresh (Random Order)</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalOverlay">
+  <div id="modalBox">
+    <h3 id="modalTitle" style="margin-bottom:10px;font-size:1.05rem;">Start Fresh (Original Order)?</h3>
+    <p id="modalMsg">Questions will return to their original order, and all progress will be reset.</p>
+    <div id="modalBtns">
+      <button id="modalCancel" onclick="window.closeModal()">Cancel</button>
+      <button id="modalConfirm" onclick="window.doFresh()">Yes, Start Fresh</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var QUIZ_ID = 'ch6_sion_2026';
+  var SK = 'quiz_' + QUIZ_ID + '_v1';
+  var ATT_KEY = 'quiz_' + QUIZ_ID + '_att_v1';
+
+  // Helper for fractions
+  function frac(n, d) {
+    return '<span class="frac"><span class="num">' + n + '</span><span class="den">' + d + '</span></span>';
+  }
+
+  var questions = [{"id": "e1", "section": "Example 6.1", "text": "The function <i>f</i> : &#8477; &rarr; &#8477; satisfies 2<i>f</i>(<i>x</i>) + <i>f</i>(1 &minus; <i>x</i>) = <i>x</i><sup>2</sup> for all <i>x</i> &isin; &#8477;. Find <i>f</i>(5).", "opts": ["<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>34</span><span style=\"border-top:1.4px solid #111;\">3</span></span>", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>35</span><span style=\"border-top:1.4px solid #111;\">3</span></span>", "11", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>32</span><span style=\"border-top:1.4px solid #111;\">3</span></span>"], "ci": 0, "exp": "<b>What we need:</b> the single value <i>f</i>(5). One equation contains two unknowns, <i>f</i>(<i>x</i>) and <i>f</i>(1 &minus; <i>x</i>), so we build a second equation and solve the pair.<br><br><b>Step 1 &mdash; Use the equation at <i>x</i> = 5.</b> 2<i>f</i>(5) + <i>f</i>(&minus;4) = 25.<br><br><b>Step 2 &mdash; Use it at <i>x</i> = &minus;4</b> (because 1 &minus; (&minus;4) = 5): 2<i>f</i>(&minus;4) + <i>f</i>(5) = 16.<br><br><b>Step 3 &mdash; Eliminate <i>f</i>(&minus;4).</b> Multiply Step 1 by 2: 4<i>f</i>(5) + 2<i>f</i>(&minus;4) = 50. Subtract Step 2: 3<i>f</i>(5) = 50 &minus; 16 = 34, so <i>f</i>(5) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>34</span><span style=\"border-top:1.4px solid #111;\">3</span></span>.<br><br><b>Answer check:</b> Doing the same with a general <i>x</i> gives <i>f</i>(<i>x</i>) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i><sup>2</sup> + 2<i>x</i> &minus; 1</span><span style=\"border-top:1.4px solid #111;\">3</span></span>. Then <i>f</i>(5) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25 + 10 &minus; 1</span><span style=\"border-top:1.4px solid #111;\">3</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>34</span><span style=\"border-top:1.4px solid #111;\">3</span></span>, and <i>f</i>(&minus;4) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>16 &minus; 8 &minus; 1</span><span style=\"border-top:1.4px solid #111;\">3</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>7</span><span style=\"border-top:1.4px solid #111;\">3</span></span>. Check Step 1: 2&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>34</span><span style=\"border-top:1.4px solid #111;\">3</span></span> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>7</span><span style=\"border-top:1.4px solid #111;\">3</span></span> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>75</span><span style=\"border-top:1.4px solid #111;\">3</span></span> = 25. &#10003;<br><br><b>Trap:</b> the choices are deliberately close. <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>32</span><span style=\"border-top:1.4px solid #111;\">3</span></span>, 11 = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>33</span><span style=\"border-top:1.4px solid #111;\">3</span></span> and <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>35</span><span style=\"border-top:1.4px solid #111;\">3</span></span> are one or two thirds away &mdash; a sign slip in (1 &minus; <i>x</i>)<sup>2</sup> or in the subtraction lands on one of them. Only the full elimination gives <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>34</span><span style=\"border-top:1.4px solid #111;\">3</span></span>."}, {"id": "e2", "section": "Example 6.2", "text": "Let <i>f</i> : &#8484;<sup>+</sup> &rarr; &#8484;<sup>+</sup> be a strictly increasing function such that for all <i>m</i>, <i>n</i> &isin; &#8484;<sup>+</sup>,<br><i>f</i>(<i>n</i> + <i>f</i>(<i>m</i>)) = <i>f</i>(<i>n</i>) + <i>m</i> + 1.<br>Find all possible values of <i>f</i>(2016).", "opts": ["2017", "2018", "2019", "2016"], "ci": 0, "exp": "<b>What we need:</b> every value <i>f</i>(2016) can take. We will show the only possible function is <i>f</i>(<i>n</i>) = <i>n</i> + 1.<br><br><b>Step 1 &mdash; <i>f</i>(1) &ne; 1.</b> If <i>f</i>(1) = 1, then <i>f</i>(2) = <i>f</i>(1 + <i>f</i>(1)) = <i>f</i>(1) + 1 + 1 = 3 and <i>f</i>(4) = <i>f</i>(1 + <i>f</i>(2)) = <i>f</i>(1) + 2 + 1 = 4. But <i>f</i>(3) would have to be an integer strictly between <i>f</i>(2) = 3 and <i>f</i>(4) = 4 &mdash; impossible.<br><br><b>Step 2 &mdash; Put <i>m</i> = 1.</b> Let <i>a</i> = <i>f</i>(1) &ge; 2. Then <i>f</i>(<i>n</i> + <i>a</i>) = <i>f</i>(<i>n</i>) + 2 for every <i>n</i>.<br><br><b>Step 3 &mdash; Find <i>a</i>.</b> Because <i>f</i> is strictly increasing and integer-valued, each step from <i>n</i> to <i>n</i> + 1 raises <i>f</i> by at least 1. Going from <i>n</i> to <i>n</i> + <i>a</i> takes <i>a</i> steps, so <i>f</i> rises by at least <i>a</i>. Step 2 says it rises by exactly 2, so <i>a</i> &le; 2. With Step 1, <i>a</i> = 2, i.e. <i>f</i>(1) = 2, and each single step raises <i>f</i> by exactly 1.<br><br><b>Step 4 &mdash; Conclude.</b> <i>f</i>(1) = 2 and <i>f</i>(<i>n</i> + 1) = <i>f</i>(<i>n</i>) + 1 give <i>f</i>(<i>n</i>) = <i>n</i> + 1, so <i>f</i>(2016) = 2017.<br><br><b>Answer check:</b> <i>f</i>(<i>n</i> + <i>f</i>(<i>m</i>)) = <i>f</i>(<i>n</i> + <i>m</i> + 1) = <i>n</i> + <i>m</i> + 2, and <i>f</i>(<i>n</i>) + <i>m</i> + 1 = (<i>n</i> + 1) + <i>m</i> + 1 = <i>n</i> + <i>m</i> + 2. &#10003;<br><br><b>Trap:</b> 2016 is <i>f</i>(<i>n</i>) = <i>n</i>, which Step 1 rules out; 2018 would need <i>f</i>(1) = 3, which breaks Step 3; 2019 has no basis."}, {"id": "e3", "section": "Example 6.3", "text": "Find all polynomials satisfying the functional equation<br><i>x</i><i>P</i>(<i>x</i> &minus; 1) = (<i>x</i> &minus; 15)<i>P</i>(<i>x</i>).", "opts": ["<i>P</i>(<i>x</i>) = <i>a</i>(<i>x</i> &minus; 1)(<i>x</i> &minus; 2)&middot;&middot;&middot;(<i>x</i> &minus; 15) for some constant <i>a</i>", "<i>P</i>(<i>x</i>) = <i>a</i>(<i>x</i> &minus; 1)(<i>x</i> &minus; 2)&middot;&middot;&middot;(<i>x</i> &minus; 14) for some constant <i>a</i>", "<i>P</i>(<i>x</i>) = <i>a</i><i>x</i>(<i>x</i> &minus; 1)(<i>x</i> &minus; 2)&middot;&middot;&middot;(<i>x</i> &minus; 15) for some constant <i>a</i>", "<i>P</i>(<i>x</i>) = <i>a</i><i>x</i>(<i>x</i> &minus; 1)(<i>x</i> &minus; 2)&middot;&middot;&middot;(<i>x</i> &minus; 14) for some constant <i>a</i>"], "ci": 3, "exp": "<b>What we need:</b> every polynomial <i>P</i> with <i>x</i><i>P</i>(<i>x</i> &minus; 1) = (<i>x</i> &minus; 15)<i>P</i>(<i>x</i>) for all <i>x</i>. The plan: find the forced roots, then show nothing else can be left over.<br><br><b>Step 1 &mdash; <i>x</i> = 0.</b> 0 = (&minus;15)<i>P</i>(0), so <i>P</i>(0) = 0.<br><br><b>Step 2 &mdash; Chain the roots.</b> For <i>x</i> = <i>k</i> with <i>k</i> = 1, 2, &hellip;, 14: <i>k</i><i>P</i>(<i>k</i> &minus; 1) = (<i>k</i> &minus; 15)<i>P</i>(<i>k</i>). If <i>P</i>(<i>k</i> &minus; 1) = 0, the left side is 0, and <i>k</i> &minus; 15 &ne; 0, so <i>P</i>(<i>k</i>) = 0. Starting from <i>P</i>(0) = 0, we get <i>P</i>(1) = <i>P</i>(2) = &hellip; = <i>P</i>(14) = 0. (At <i>x</i> = 15 the factor <i>x</i> &minus; 15 is 0, so the chain stops &mdash; 15 is <i>not</i> forced to be a root.)<br><br><b>Step 3 &mdash; Remove the roots.</b> Write <i>P</i>(<i>x</i>) = <i>x</i>(<i>x</i> &minus; 1)&middot;&middot;&middot;(<i>x</i> &minus; 14)&middot;<i>Q</i>(<i>x</i>). Then <i>x</i><i>P</i>(<i>x</i> &minus; 1) = <i>x</i>(<i>x</i> &minus; 1)(<i>x</i> &minus; 2)&middot;&middot;&middot;(<i>x</i> &minus; 15)&middot;<i>Q</i>(<i>x</i> &minus; 1) and (<i>x</i> &minus; 15)<i>P</i>(<i>x</i>) = <i>x</i>(<i>x</i> &minus; 1)&middot;&middot;&middot;(<i>x</i> &minus; 14)(<i>x</i> &minus; 15)&middot;<i>Q</i>(<i>x</i>). The long products are identical, so <i>Q</i>(<i>x</i> &minus; 1) = <i>Q</i>(<i>x</i>) for all <i>x</i>. A polynomial that repeats its values with period 1 takes the same value at 0, 1, 2, &hellip; (infinitely many points), so it is a constant <i>a</i>.<br><br><b>Answer check:</b> expanding both sides by computer for <i>P</i> = <i>x</i>(<i>x</i> &minus; 1)&middot;&middot;&middot;(<i>x</i> &minus; 14) gives an exact match; each of the other three forms fails.<br><br><b>Trap:</b> the choices differ only at the ends of the product. Root 0 is forced (Step 1), so a product starting at (<i>x</i> &minus; 1) is wrong; the chain stops before 15, so a product ending at (<i>x</i> &minus; 15) is wrong. Exactly the 15 roots 0, 1, &hellip;, 14 remain."}, {"id": "e4", "section": "Example 6.4", "text": "Find all functions <i>f</i> : &#8477; \\ {0, 1} &rarr; &#8477; such that<br><i>f</i>(<i>x</i>) + <i>f</i>(<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span>) = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i>(1 &minus; <i>x</i>)</span></span>.", "opts": ["<i>f</i>(<i>x</i>) = <i>x</i> &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span>", "<i>f</i>(<i>x</i>) = <i>x</i> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span>", "<i>f</i>(<i>x</i>) = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span>", "<i>f</i>(<i>x</i>) = <i>x</i> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span>"], "ci": 3, "exp": "<b>What we need:</b> the function <i>f</i>. The key is the substitution <i>x</i> &rarr; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span>, which cycles through three values: <i>x</i> &rarr; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span> &rarr; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i> &minus; 1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span> &rarr; <i>x</i>. Call them <i>x</i>, <i>y</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span>, <i>z</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i> &minus; 1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span>.<br><br><b>Step 1 &mdash; Three equations.</b> Applying the equation at <i>x</i>, at <i>y</i>, and at <i>z</i>:<br>(1) <i>f</i>(<i>x</i>) + <i>f</i>(<i>y</i>) = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i>(1 &minus; <i>x</i>)</span></span><br>(2) <i>f</i>(<i>y</i>) + <i>f</i>(<i>z</i>) = 3 &minus; <i>x</i> &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span><br>(3) <i>f</i>(<i>z</i>) + <i>f</i>(<i>x</i>) = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i><sup>2</sup></span><span style=\"border-top:1.4px solid #111;\"><i>x</i> &minus; 1</span></span><br>(For (2): <i>y</i>(1 &minus; <i>y</i>) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span>&middot;<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>&minus;<i>x</i></span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span>, and 1 + 1/(that) simplifies to 3 &minus; <i>x</i> &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span>. For (3): <i>z</i>(1 &minus; <i>z</i>) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i> &minus; 1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i><sup>2</sup></span></span>.)<br><br><b>Step 2 &mdash; Solve.</b> (1) &minus; (2) + (3) = 2<i>f</i>(<i>x</i>), so <i>f</i>(<i>x</i>) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>[1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i>(1 &minus; <i>x</i>)</span></span> &minus; 3 + <i>x</i> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span> + 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i><sup>2</sup></span><span style=\"border-top:1.4px solid #111;\"><i>x</i> &minus; 1</span></span>]. Simplifying (computer algebra confirms) gives <i>f</i>(<i>x</i>) = <i>x</i> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span>.<br><br><b>Answer check:</b> <i>f</i>(<i>x</i>) + <i>f</i>(<i>y</i>) = <i>x</i> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span> + (1 &minus; <i>x</i>) = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span> = 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i>(1 &minus; <i>x</i>)</span></span>. &#10003;<br><br><b>Trap:</b> the other three look almost the same but fail the check: with <i>x</i> &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span> the <i>x</i> terms do not cancel properly; 1 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\"><i>x</i></span></span> and <i>x</i> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">1 &minus; <i>x</i></span></span> also leave extra terms (verified by computer)."}, {"id": "e5", "section": "Example 6.5", "text": "The function <i>f</i> satisfies the functional equation<br><i>f</i>(<i>x</i>) + <i>f</i>(<i>y</i>) = <i>f</i>(<i>x</i> + <i>y</i>) &minus; <i>x</i><i>y</i> &minus; 1<br>for every pair of real numbers <i>x</i> and <i>y</i>. If <i>f</i>(1) = 1, how many integers <i>n</i> &ne; 1 satisfy <i>f</i>(<i>n</i>) = <i>n</i>? (AHSME)", "opts": ["1", "0", "3", "2"], "ci": 0, "exp": "<b>What we need:</b> a formula for <i>f</i>(<i>n</i>) on the integers, then count solutions of <i>f</i>(<i>n</i>) = <i>n</i> other than <i>n</i> = 1.<br><br><b>Step 1 &mdash; A recurrence.</b> Put <i>x</i> = <i>n</i>, <i>y</i> = 1: <i>f</i>(<i>n</i>) + 1 = <i>f</i>(<i>n</i> + 1) &minus; <i>n</i> &minus; 1, so <i>f</i>(<i>n</i> + 1) &minus; <i>f</i>(<i>n</i>) = <i>n</i> + 2. Put <i>x</i> = <i>y</i> = 0: 2<i>f</i>(0) = <i>f</i>(0) &minus; 1, so <i>f</i>(0) = &minus;1.<br><br><b>Step 2 &mdash; Closed form.</b> The first differences <i>n</i> + 2 grow by 1 each time, so <i>f</i> is quadratic on the integers: <i>f</i>(<i>n</i>) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>n</i><sup>2</sup> + 3<i>n</i> &minus; 2</span><span style=\"border-top:1.4px solid #111;\">2</span></span>. Check: <i>f</i>(0) = &minus;1, <i>f</i>(1) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2</span><span style=\"border-top:1.4px solid #111;\">2</span></span> = 1, and <i>f</i>(<i>n</i> + 1) &minus; <i>f</i>(<i>n</i>) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>2<i>n</i> + 4</span><span style=\"border-top:1.4px solid #111;\">2</span></span> = <i>n</i> + 2. (This also works for negative <i>n</i>, since the recurrence runs both ways.)<br><br><b>Step 3 &mdash; Solve <i>f</i>(<i>n</i>) = <i>n</i>.</b> <i>n</i><sup>2</sup> + 3<i>n</i> &minus; 2 = 2<i>n</i> &rArr; <i>n</i><sup>2</sup> + <i>n</i> &minus; 2 = 0 &rArr; (<i>n</i> + 2)(<i>n</i> &minus; 1) = 0, so <i>n</i> = 1 or <i>n</i> = &minus;2. Excluding <i>n</i> = 1 leaves exactly <b>one</b> integer, &minus;2.<br><br><b>Answer check:</b> <i>f</i>(&minus;2) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4 &minus; 6 &minus; 2</span><span style=\"border-top:1.4px solid #111;\">2</span></span> = &minus;2. &#10003; The formula also satisfies the original equation for all <i>x</i>, <i>y</i> (checked by computer).<br><br><b>Trap:</b> 2 counts <i>n</i> = 1 as well (the question excludes it); 0 forgets negative integers."}, {"id": "e6", "section": "Example 6.6", "text": "Find all functions <i>f</i> : &#8477; &rarr; &#8477; such that for all <i>x</i>, <i>y</i> &isin; &#8477;,<br><i>f</i>(<i>y</i><i>f</i>(<i>x</i> + <i>y</i>) + <i>f</i>(<i>x</i>)) = 4<i>x</i> + 2<i>y</i><i>f</i>(<i>x</i> + <i>y</i>). (EGMO)", "opts": ["<i>f</i>(<i>x</i>) = &minus;2<i>x</i> only", "<i>f</i>(<i>x</i>) = 2<i>x</i> and <i>f</i>(<i>x</i>) = &minus;2<i>x</i>", "<i>f</i>(<i>x</i>) = 2<i>x</i> only", "<i>f</i>(<i>x</i>) = 2<i>x</i> + <i>c</i> for any constant <i>c</i>"], "ci": 2, "exp": "<b>What we need:</b> every function that satisfies the equation, and a reason there are no others.<br><br><b>Step 1 &mdash; <i>y</i> = 0.</b> <i>f</i>(<i>f</i>(<i>x</i>)) = 4<i>x</i>. So <i>f</i> is injective: if <i>f</i>(<i>t</i><sub>1</sub>) = <i>f</i>(<i>t</i><sub>2</sub>), applying <i>f</i> gives 4<i>t</i><sub>1</sub> = 4<i>t</i><sub>2</sub>.<br><br><b>Step 2 &mdash; <i>f</i>(0) = 0.</b> <i>f</i>(<i>f</i>(0)) = 0, so <i>f</i>(<i>f</i>(<i>f</i>(0))) = <i>f</i>(0). But also <i>f</i>(<i>f</i>(<i>f</i>(0))) = 4<i>f</i>(0) (Step 1 with <i>x</i> = <i>f</i>(0)). So <i>f</i>(0) = 4<i>f</i>(0), giving <i>f</i>(0) = 0.<br><br><b>Step 3 &mdash; <i>f</i>(1) and <i>f</i>(2).</b> <i>x</i> = 0, <i>y</i> = 1: <i>f</i>(<i>f</i>(1)) = 2<i>f</i>(1). With Step 1, <i>f</i>(<i>f</i>(1)) = 4, so <i>f</i>(1) = 2, and then <i>f</i>(2) = <i>f</i>(<i>f</i>(1)) = 4.<br><br><b>Step 4 &mdash; <i>y</i> = 1 &minus; <i>x</i>.</b> Then <i>x</i> + <i>y</i> = 1 and <i>f</i>(1) = 2: <i>f</i>(2(1 &minus; <i>x</i>) + <i>f</i>(<i>x</i>)) = 4<i>x</i> + 4(1 &minus; <i>x</i>) = 4 = <i>f</i>(2). By injectivity, 2 &minus; 2<i>x</i> + <i>f</i>(<i>x</i>) = 2, so <i>f</i>(<i>x</i>) = 2<i>x</i>.<br><br><b>Answer check:</b> with <i>f</i>(<i>x</i>) = 2<i>x</i>: left side = 2(2<i>y</i>(<i>x</i> + <i>y</i>) + 2<i>x</i>) = 4<i>y</i>(<i>x</i> + <i>y</i>) + 4<i>x</i>; right side = 4<i>x</i> + 4<i>y</i>(<i>x</i> + <i>y</i>). &#10003;<br><br><b>Trap:</b> <i>f</i>(<i>x</i>) = &minus;2<i>x</i> passes Step 1 (<i>f</i>(<i>f</i>(<i>x</i>)) = 4<i>x</i>) but fails the full equation: the left side becomes 4<i>y</i>(<i>x</i> + <i>y</i>) + 4<i>x</i> while the right side is 4<i>x</i> &minus; 4<i>y</i>(<i>x</i> + <i>y</i>). Adding a constant <i>c</i> &ne; 0 breaks <i>f</i>(0) = 0."}];
+
+  var totalQ = questions.length;
+  var ORDER_KEY = SK + '_order_v1';
+  function identityOrder(){var a=[];for(var i=0;i<totalQ;i++)a.push(i);return a;}
+  function isValidOrder(o){if(!Array.isArray(o)||o.length!==totalQ)return false;var seen={};for(var i=0;i<o.length;i++){if(typeof o[i]!=='number'||o[i]<0||o[i]>=totalQ||seen[o[i]])return false;seen[o[i]]=true;}return true;}
+  function loadOrder(){try{var o=JSON.parse(localStorage.getItem(ORDER_KEY)||'null');return isValidOrder(o)?o:null;}catch(e){return null;}}
+  function saveOrder(o){localStorage.setItem(ORDER_KEY,JSON.stringify(o));}
+  function randomOrder(){var a=identityOrder();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t;}return a;}
+  var currentOrder = loadOrder() || identityOrder();
+  saveOrder(currentOrder);
+  var pendingFreshMode = 'original';
+
+  var state = {
+    cur: 0,
+    answers: {},
+    shuffles: {},
+    showResults: false,
+    retryMode: false,
+    retryList: []
+  };
+
+  function getList() {
+    if (state.retryMode) return state.retryList;
+    var l = [];
+    for (var i = 0; i < totalQ; i++) l.push(i);
+    return l;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(SK);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (typeof s.answers !== 'object' || typeof s.shuffles !== 'object') return;
+      if (s.retryMode && !Array.isArray(s.retryList)) return;
+      var listLen = s.retryMode ? s.retryList.length : totalQ;
+      if (typeof s.cur !== 'number' || s.cur < 0 || s.cur >= listLen) return;
+      state = s;
+    } catch(e) {
+      localStorage.removeItem(SK);
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(SK, JSON.stringify(state));
+  }
+
+  function getShuffleFor(idx) {
+    if (state.shuffles[idx]) return state.shuffles[idx];
+    var q = questions[idx];
+    var arr = q.opts.map(function(o, i){ return i; });
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    state.shuffles[idx] = arr;
+    return arr;
+  }
+
+  function answeredCount() {
+    return Object.keys(state.answers).length;
+  }
+
+  function updateNav() {
+    var list = getList();
+    var ac = 0;
+    for (var k = 0; k < list.length; k++) {
+      if (state.answers[currentOrder[list[k]]] !== undefined) ac++;
+    }
+    document.getElementById('navCount').textContent = ac + ' / ' + list.length;
+    document.getElementById('progressBarFill').style.width = (ac / list.length * 100) + '%';
+    // dots
+    var dr = document.getElementById('dotRow');
+    dr.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var d = document.createElement('span');
+      d.className = 'dot';
+      if (state.answers[qi] !== undefined) {
+        var q = questions[qi];
+        var shuffle = getShuffleFor(qi);
+        var chosen = shuffle[state.answers[qi]];
+        d.className = 'dot ' + (chosen === q.ci ? 'correct' : 'wrong');
+      }
+      d.textContent = i + 1;
+      (function(ii){ d.onclick = function(){ window.jumpTo(ii); }; })(i);
+      dr.appendChild(d);
+    }
+    // show results pill if all answered
+    var rp = document.getElementById('resultsPill');
+    rp.style.display = (ac === list.length) ? 'block' : 'none';
+    // subtitle
+    var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+    document.getElementById('subtitle').textContent = 'Chapter 6 | Total Attempts: ' + att;
+  }
+
+  function render() {
+    updateNav();
+    if (state.showResults) {
+      showResultsScreen();
+      return;
+    }
+    document.getElementById('resultsArea').style.display = 'none';
+    document.getElementById('quizArea').style.display = 'block';
+
+    var list = getList();
+    var posInOrder = list[state.cur];
+    var idx = currentOrder[posInOrder];
+    var q = questions[idx];
+    var shuffle = getShuffleFor(idx);
+    var answered = state.answers[idx] !== undefined;
+
+    var html = '<div class="qnum">Question ' + (state.cur + 1) + ' of ' + list.length + '</div>';
+    html += '<div class="qtag">' + q.section + '</div>';
+    // Format question text - handle newlines
+    var qtextFormatted = q.text.replace(/\n/g, '<br>');
+    html += '<div class="qtext">' + qtextFormatted + '</div>';
+    html += '<div class="options">';
+    for (var i = 0; i < shuffle.length; i++) {
+      var origIdx = shuffle[i];
+      var cls = 'opt';
+      if (answered) {
+        if (i === state.answers[idx]) {
+          cls += (origIdx === q.ci) ? ' correct' : ' wrong';
+        } else if (origIdx === q.ci) {
+          cls += ' correct';
+        }
+      }
+      var disabled = answered ? 'style="cursor:default"' : '';
+      html += '<button class="' + cls + '" onclick="window.chooseOpt(' + i + ')" ' + disabled + '>' + q.opts[origIdx] + '</button>';
+    }
+    html += '</div>';
+    // explanation: show only on wrong answer (math competition style for all)
+    if (answered) {
+      var chosenOrig = shuffle[state.answers[idx]];
+      var isWrong = chosenOrig !== q.ci;
+      if (isWrong) {
+        html += '<div class="explanation" style="display:block">' + q.exp + '</div>';
+      }
+    }
+    document.getElementById('quizArea').innerHTML = html;
+
+    // Prev/Next
+    document.getElementById('prevBtn').disabled = (state.cur === 0);
+    var isLast = (state.cur === list.length - 1);
+    var nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = isLast ? 'See Results →' : 'Next';
+
+    document.getElementById('bottomNav').style.display = 'flex';
+  }
+
+  function showResultsScreen() {
+    document.getElementById('quizArea').style.display = 'none';
+    document.getElementById('bottomNav').style.display = 'none';
+    document.getElementById('resultsArea').style.display = 'block';
+
+    var list = getList();
+    var h2 = document.querySelector('#resultsArea h2');
+    if (h2) h2.textContent = state.retryMode ? 'Retry Results' : 'Results';
+
+    var grid = document.getElementById('summaryGrid');
+    grid.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var q = questions[qi];
+      var card = document.createElement('div');
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      if (state.answers[qi] === undefined) {
+        card.className = 'sumCard skipped';
+        card.innerHTML = '<div class="snum">Q' + (i+1) + '</div><div>Skipped</div>';
+      } else {
+        var chosenOrig = shuffle[state.answers[qi]];
+        var correct = chosenOrig === q.ci;
+        card.className = 'sumCard ' + (correct ? 'correct' : 'wrong');
+        card.innerHTML = '<div class="snum">Q' + (i+1) + '</div><div>' + (correct ? 'Correct' : 'Wrong') + '</div>';
+      }
+      (function(ii){ card.onclick = function(){ state.showResults = false; state.cur = ii; render(); }; })(i);
+      grid.appendChild(card);
+    }
+    var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+    document.getElementById('subtitle').textContent = 'Chapter 6 | Total Attempts: ' + att;
+  }
+
+  window.chooseOpt = function(i) {
+    var list = getList();
+    var posInOrder = list[state.cur];
+    var qi = currentOrder[posInOrder];
+    if (state.answers[qi] !== undefined) return;
+    state.answers[qi] = i;
+    saveState();
+    render();
+  };
+
+  window.goPrev = function() {
+    if (state.cur > 0) { state.cur--; saveState(); render(); }
+  };
+
+  window.goNext = function() {
+    var list = getList();
+    if (state.cur === list.length - 1) {
+      window.goResults();
+    } else {
+      state.cur++;
+      saveState();
+      render();
+    }
+  };
+
+  window.goResults = function() {
+    if (!state.retryMode) {
+      var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+      localStorage.setItem(ATT_KEY, att + 1);
+    }
+    state.showResults = true;
+    saveState();
+    render();
+  };
+
+  window.jumpTo = function(i) {
+    state.showResults = false;
+    state.cur = i;
+    saveState();
+    render();
+  };
+
+  window.toggleDots = function() {
+    var dp = document.getElementById('dotPanel');
+    dp.style.display = dp.style.display === 'block' ? 'none' : 'block';
+  };
+
+  window.retryWrong = function() {
+    var list = getList();
+    var wrongs = [];
+    for (var k = 0; k < list.length; k++) {
+      var posInOrder = list[k];
+      var qi = currentOrder[posInOrder];
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      if (state.answers[qi] !== undefined) {
+        var chosenOrig = shuffle[state.answers[qi]];
+        if (chosenOrig !== questions[qi].ci) {
+          wrongs.push(posInOrder);
+        }
+      }
+    }
+    if (wrongs.length === 0) return;
+    for (var j = 0; j < wrongs.length; j++) {
+      var qiWrong = currentOrder[wrongs[j]];
+      delete state.answers[qiWrong];
+      delete state.shuffles[qiWrong];
+    }
+    state.retryMode = true;
+    state.retryList = wrongs;
+    state.showResults = false;
+    state.cur = 0;
+    saveState();
+    render();
+  };
+
+  window.copyResults = function() {
+    var list = getList();
+    var lines = ['Chapter 6 Quiz Results'];
+    var correct = 0;
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var q = questions[qi];
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      var status = 'Skipped';
+      if (state.answers[qi] !== undefined) {
+        var chosenOrig = shuffle[state.answers[qi]];
+        status = (chosenOrig === q.ci) ? 'Correct' : 'Wrong';
+        if (status === 'Correct') correct++;
+      }
+      lines.push('Q' + (i+1) + ' (' + q.section + '): ' + status);
+    }
+    lines.push('Score: ' + correct + ' / ' + list.length);
+    navigator.clipboard.writeText(lines.join('\n')).catch(function(){});
+  };
+
+  window.openFreshModal = function(mode) {
+    pendingFreshMode = mode;
+    if (mode === 'random') {
+      document.getElementById('modalTitle').textContent = 'Start Fresh (Random Order)?';
+      document.getElementById('modalMsg').textContent = 'Questions will be reshuffled into a new random order, and all progress will be reset.';
+    } else {
+      document.getElementById('modalTitle').textContent = 'Start Fresh (Original Order)?';
+      document.getElementById('modalMsg').textContent = 'Questions will return to their original order, and all progress will be reset.';
+    }
+    document.getElementById('modalOverlay').classList.add('active');
+  };
+
+  window.doFresh = function() {
+    localStorage.removeItem(SK);
+    currentOrder = (pendingFreshMode === 'random') ? randomOrder() : identityOrder();
+    saveOrder(currentOrder);
+    state = { cur: 0, answers: {}, shuffles: {}, showResults: false, retryMode: false, retryList: [] };
+    window.qzTimerReset();
+    closeModal();
+    render();
+  };
+
+  window.closeModal = function() {
+    document.getElementById('modalOverlay').classList.remove('active');
+  };
+
+  // Init
+  loadState();
+  render();
+})();
+
+// Timer IIFE
+(function(){
+  var TIMER_KEY = 'qzTimer_ch6_sion_2026';
+  var timerInterval = null;
+  var pausedRemaining = null;
+  var startedAt = null;
+  var totalSecs = null;
+
+  function fmt(s) {
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function tick() {
+    var elapsed = Math.floor((Date.now() - startedAt) / 1000);
+    var remaining = totalSecs - elapsed;
+    if (remaining <= 0) {
+      remaining = 0;
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    var el = document.getElementById('qzCountdown');
+    el.textContent = remaining === 0 ? "Time's Up" : fmt(remaining);
+    var pct = remaining / totalSecs;
+    if (pct <= 0.10) { el.style.color = '#E24B4A'; }
+    else if (pct <= 0.25) { el.style.color = '#f5a623'; }
+    else { el.style.color = '#111'; }
+  }
+
+  window.qzStartTimer = function() {
+    var mins = parseInt(document.getElementById('qzMinInput').value) || 20;
+    totalSecs = mins * 60;
+    pausedRemaining = null;
+    startedAt = Date.now();
+    document.getElementById('qzTimerSetup').style.display = 'none';
+    var run = document.getElementById('qzTimerRunning');
+    run.style.display = 'flex';
+    document.getElementById('qzPauseBtn').textContent = 'Pause';
+    clearInterval(timerInterval);
+    tick();
+    timerInterval = setInterval(tick, 500);
+  };
+
+  window.qzTogglePause = function() {
+    var btn = document.getElementById('qzPauseBtn');
+    if (btn.textContent === 'Pause') {
+      // pause
+      clearInterval(timerInterval);
+      timerInterval = null;
+      var elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      pausedRemaining = Math.max(0, totalSecs - elapsed);
+      btn.textContent = 'Resume';
+    } else {
+      // resume
+      startedAt = Date.now() - (totalSecs - pausedRemaining) * 1000;
+      pausedRemaining = null;
+      timerInterval = setInterval(tick, 500);
+      btn.textContent = 'Pause';
+    }
+  };
+
+  window.qzTimerReset = function() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    pausedRemaining = null;
+    startedAt = null;
+    totalSecs = null;
+    document.getElementById('qzCountdown').textContent = '00:00';
+    document.getElementById('qzCountdown').style.color = '#111';
+    document.getElementById('qzTimerRunning').style.display = 'none';
+    document.getElementById('qzTimerSetup').style.display = 'flex';
+    localStorage.removeItem('qzTimer_ch6_sion_2026');
+  };
+})();
+</script>
+</body>
+</html>

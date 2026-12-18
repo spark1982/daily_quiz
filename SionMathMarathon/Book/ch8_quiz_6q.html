@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 8 Quiz</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Georgia, serif; background: #f5f6fa; color: #111111; font-size: 1rem; }
+
+/* Timer */
+#qzTimerBar {
+  position: sticky; top: 0; z-index: 100;
+  background: #fff; border-bottom: 2px solid #d7dde6;
+  padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+#qzTimerSetup { display: flex; align-items: center; gap: 8px; }
+#qzTimerSetup label { font-size: 0.88rem; color: #555; }
+#qzTimerSetup input { width: 56px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.88rem; }
+#qzTimerStartBtn { background: #1D9E75; color: #fff; border: none; border-radius: 4px; padding: 5px 12px; font-size: 0.88rem; cursor: pointer; }
+#qzTimerRunning { display: none; align-items: center; gap: 10px; }
+#qzTimerRunning span { font-size: 0.88rem; color: #555; }
+#qzCountdown { font-family: monospace; font-size: 1.05rem; font-weight: bold; color: #111; min-width: 56px; }
+#qzPauseBtn { background: #f5a623; color: #fff; border: none; border-radius: 4px; padding: 5px 10px; font-size: 0.82rem; cursor: pointer; }
+#qzResetBtn { background: #e2e8f0; color: #333; border: none; border-radius: 4px; padding: 5px 10px; font-size: 0.82rem; cursor: pointer; }
+
+/* App */
+#appWrap { max-width: 780px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 1.45rem; color: #1D9E75; text-align: center; margin-bottom: 4px; }
+.instruction { text-align: center; font-size: 0.88rem; color: #555; margin-bottom: 10px; }
+#subtitle { text-align: center; font-size: 0.82rem; color: #555; margin-bottom: 14px; }
+
+/* Nav bar */
+#navBar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+#navCount { font-size: 0.88rem; color: #444; white-space: nowrap; }
+#progressBarWrap { flex: 1; height: 7px; background: #d7dde6; border-radius: 4px; min-width: 80px; }
+#progressBarFill { height: 100%; background: #1D9E75; border-radius: 4px; width: 0%; transition: width 0.3s; }
+#jumpToggle { font-size: 0.82rem; color: #185FA5; cursor: pointer; text-decoration: underline; white-space: nowrap; }
+#dotPanel { display: none; max-height: 170px; overflow-y: auto; padding: 8px 0; margin-bottom: 10px; }
+.dotRow { display: flex; flex-wrap: wrap; gap: 5px; }
+.dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #d7dde6; color: #333; font-size: 0.7rem;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-weight: bold; border: 2px solid transparent;
+}
+.dot.correct { background: #1D9E75; color: #fff; }
+.dot.wrong { background: #E24B4A; color: #fff; }
+#resultsPill { display: none; margin-top: 6px; }
+#resultsPill button { background: #1D9E75; color: #fff; border: none; border-radius: 12px; padding: 4px 14px; font-size: 0.82rem; cursor: pointer; }
+
+/* Quiz area */
+#quizArea { display: none; }
+.qnum { font-size: 0.82rem; color: #888; margin-bottom: 6px; }
+.qtag { display: inline-block; background: #e8edf4; color: #444; border-radius: 10px; padding: 2px 10px; font-size: 0.76rem; margin-bottom: 10px; }
+.qtext { font-size: 1.02rem; line-height: 1.65; margin-bottom: 16px; }
+.qtext .underline { text-decoration: underline; }
+.options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+.opt {
+  background: #e8edf4; color: #111111; border: 2px solid transparent;
+  border-radius: 7px; padding: 10px 14px; cursor: pointer;
+  font-size: 0.97rem; line-height: 1.5; text-align: left; transition: background 0.15s;
+}
+.opt:hover { background: #dce3ee; }
+.opt.correct { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+.opt.wrong { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+.explanation {
+  border: 2px solid #f5a623; background: #fffbf0;
+  border-radius: 7px; padding: 12px 14px; font-size: 0.93rem;
+  line-height: 1.6; margin-bottom: 16px; display: none;
+}
+
+/* Bottom nav */
+#bottomNav { display: flex; justify-content: space-between; margin-top: 10px; }
+#prevBtn { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 9px 20px; font-size: 0.95rem; cursor: pointer; }
+#prevBtn:disabled { opacity: 0.4; cursor: default; }
+#nextBtn { background: #1D9E75; color: #fff; border: none; border-radius: 6px; padding: 9px 22px; font-size: 0.95rem; cursor: pointer; }
+
+/* Results */
+#resultsArea { display: none; }
+#resultsArea h2 { color: #1D9E75; text-align: center; margin-bottom: 18px; font-size: 1.3rem; }
+#summaryGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 22px; }
+.sumCard {
+  border-radius: 7px; padding: 10px 8px; text-align: center; cursor: pointer; font-size: 0.82rem;
+}
+.sumCard.correct { background: #E1F5EE; border: 2px solid #1D9E75; color: #085041; }
+.sumCard.wrong { background: #FCEBEB; border: 2px solid #E24B4A; color: #501313; }
+.sumCard.skipped { background: #f5f6fa; border: 2px solid #d7dde6; color: #555; }
+.sumCard .snum { font-weight: bold; font-size: 1rem; }
+#resultsBtns { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+#retryBtn { background: #1D9E75; color: #fff; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+#copyBtn { background: #185FA5; color: #fff; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+#freshBtnOriginal, #freshBtnRandom { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 10px 28px; font-size: 1rem; cursor: pointer; }
+
+/* Modal */
+#modalOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+#modalOverlay.active { display: flex; }
+#modalBox { background: #fff; border-radius: 10px; padding: 28px 24px; max-width: 360px; width: 90%; text-align: center; }
+#modalBox p { margin-bottom: 20px; font-size: 1rem; line-height: 1.5; }
+#modalBtns { display: flex; gap: 12px; justify-content: center; }
+#modalCancel { background: #e2e8f0; color: #333; border: none; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+#modalConfirm { background: #E24B4A; color: #fff; border: none; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+
+/* Fraction display */
+.frac { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; vertical-align: middle; font-size: 0.9em; line-height: 1.2; margin: 0 2px; }
+.frac .num { border-bottom: 1px solid currentColor; padding: 0 2px; }
+.frac .den { padding: 0 2px; }
+
+/* Summation with limits (distinct from .frac — no dividing line) */
+.bigsum { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 4px; }
+.bigsum .bs-sup { font-size: 0.68em; }
+.bigsum .bs-sigma { font-size: 1.5em; margin: 1px 0; }
+.bigsum .bs-sub { font-size: 0.6em; white-space: nowrap; }
+
+/* Hexagonal number diagram */
+.hexdiagram { text-align: center; margin: 14px 0; }
+.hexdiagram svg { max-width: 460px; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="qzTimerBar">
+  <div id="qzTimerSetup">
+    <label>Timer (min):</label>
+    <input type="number" id="qzMinInput" value="20" min="1" max="120">
+    <button id="qzTimerStartBtn" onclick="window.qzStartTimer()">Start Timer</button>
+  </div>
+  <div id="qzTimerRunning">
+    <span>Time Left:</span>
+    <span id="qzCountdown">20:00</span>
+    <button id="qzPauseBtn" onclick="window.qzTogglePause()">Pause</button>
+    <button id="qzResetBtn" onclick="window.qzTimerReset()">Reset</button>
+  </div>
+</div>
+
+<div id="appWrap">
+  <h1>Chapter 8 Quiz</h1>
+  <p class="instruction">Read each problem carefully and select the best answer.</p>
+  <div id="subtitle">Loading...</div>
+
+  <div id="navBar">
+    <span id="navCount">0 / 6</span>
+    <div id="progressBarWrap"><div id="progressBarFill"></div></div>
+    <span id="jumpToggle" onclick="window.toggleDots()">Jump</span>
+  </div>
+  <div id="dotPanel"><div class="dotRow" id="dotRow"></div><div id="resultsPill"><button onclick="window.goResults()">Results</button></div></div>
+
+  <div id="quizArea"></div>
+
+  <div id="bottomNav">
+    <button id="prevBtn" onclick="window.goPrev()">Prev</button>
+    <button id="nextBtn" onclick="window.goNext()">Next</button>
+  </div>
+
+  <div id="resultsArea">
+    <h2>Results</h2>
+    <div id="summaryGrid"></div>
+    <div id="resultsBtns">
+      <button id="retryBtn" onclick="window.retryWrong()">Retry Wrong Ones</button>
+      <button id="copyBtn" onclick="window.copyResults()">Copy All Results</button>
+      <button id="freshBtnOriginal" onclick="window.openFreshModal('original')">Start Fresh (Original Order)</button>
+      <button id="freshBtnRandom" onclick="window.openFreshModal('random')">Start Fresh (Random Order)</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalOverlay">
+  <div id="modalBox">
+    <h3 id="modalTitle" style="margin-bottom:10px;font-size:1.05rem;">Start Fresh (Original Order)?</h3>
+    <p id="modalMsg">Questions will return to their original order, and all progress will be reset.</p>
+    <div id="modalBtns">
+      <button id="modalCancel" onclick="window.closeModal()">Cancel</button>
+      <button id="modalConfirm" onclick="window.doFresh()">Yes, Start Fresh</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var QUIZ_ID = 'ch8_sion_2026';
+  var SK = 'quiz_' + QUIZ_ID + '_v1';
+  var ATT_KEY = 'quiz_' + QUIZ_ID + '_att_v1';
+
+  // Helper for fractions
+  function frac(n, d) {
+    return '<span class="frac"><span class="num">' + n + '</span><span class="den">' + d + '</span></span>';
+  }
+
+  var questions = [{"id": "e1", "section": "Example 8.1", "text": "In the figure below, a semicircle of radius 5 is on top of two semicircles with the same radius. What is the area of the shaded region? (German Problems)<br><svg viewBox=\"0 0 335 232\" style=\"width:100%;max-width:335px;height:auto;display:block;margin:8px auto;\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Georgia,serif\" font-size=\"15\"><path d=\"M55.0,110.0 A100,100 0 0 1 255.0,110.0 Z\" fill=\"#b9b9b9\"/><rect x=\"175.0\" y=\"110.0\" width=\"80.0\" height=\"80.0\" fill=\"#b9b9b9\"/><path d=\"M15.0,190.0 A100,100 0 0 1 215.0,190.0 Z\" fill=\"#fff\"/><path d=\"M215.0,190.0 A100,100 0 0 1 415.0,190.0 Z\" fill=\"#fff\"/><path d=\"M55.0,110.0 A100,100 0 0 1 255.0,110.0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\"/><path d=\"M15.0,190.0 A100,100 0 0 1 215.0,190.0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\"/><path d=\"M215.0,190.0 A100,100 0 0 1 315.0,90.0\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"15.00\" y1=\"190.00\" x2=\"325.00\" y2=\"190.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"55.00\" y1=\"110.00\" x2=\"255.00\" y2=\"110.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"55.00\" y1=\"190.00\" x2=\"55.00\" y2=\"110.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"55.00\" y1=\"110.00\" x2=\"115.00\" y2=\"190.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"255.00\" y1=\"110.00\" x2=\"315.00\" y2=\"190.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"15.00\" y1=\"206.00\" x2=\"55.00\" y2=\"206.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"55.00\" y1=\"206.00\" x2=\"115.00\" y2=\"206.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"55.00\" y1=\"201.00\" x2=\"55.00\" y2=\"211.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"15.00\" y1=\"201.00\" x2=\"15.00\" y2=\"211.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"115.00\" y1=\"201.00\" x2=\"115.00\" y2=\"211.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"35.00\" y=\"223.00\" text-anchor=\"middle\">2</text><text x=\"85.00\" y=\"223.00\" text-anchor=\"middle\">3</text></svg>", "opts": ["40", "42", "38", "36"], "ci": 0, "exp": "<b>What we need:</b> the shaded area: the top semicircle minus the bump of the left semicircle that rises into it, plus the small curved region below the top diameter between the two lower semicircles.<br><br><b>Step 1 &mdash; Read the figure.</b> The marks 2 and 3 show the lower semicircles have radius 2 + 3 = 5. Put the left one&rsquo;s center at (5, 0). The vertical line at <i>x</i> = 2 and the radius to its top point form a 3-4-5 right triangle, so the top point is (2, 4). The top semicircle&rsquo;s diameter is the horizontal segment from (2, 4) to (12, 4) (length 10, radius 5), and (12, 4) lies on the right semicircle centered at (15, 0).<br><br><b>Step 2 &mdash; Name the pieces.</b> Let &theta; be the angle with cos &theta; = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>4</span><span style=\"border-top:1.4px solid #111;\">5</span></span> (sin &theta; = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>3</span><span style=\"border-top:1.4px solid #111;\">5</span></span>).<br>&bull; Top semicircle: <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25&pi;</span><span style=\"border-top:1.4px solid #111;\">2</span></span>.<br>&bull; Bump (left circle above <i>y</i> = 4): a segment of radius 5 at distance 4 from the center, area 25&theta; &minus; 12.<br>&bull; Lower piece: the 4-by-4 square from <i>x</i> = 8 to 12, <i>y</i> = 0 to 4, minus the two congruent parts of the lower circles inside it. Each part is the area under a radius-5 arc from 3 to 5 units off its center: <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25&pi;</span><span style=\"border-top:1.4px solid #111;\">4</span></span> &minus; 6 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25&theta;</span><span style=\"border-top:1.4px solid #111;\">2</span></span>.<br><br><b>Step 3 &mdash; Add.</b> Shaded = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25&pi;</span><span style=\"border-top:1.4px solid #111;\">2</span></span> &minus; (25&theta; &minus; 12) + 16 &minus; 2(<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25&pi;</span><span style=\"border-top:1.4px solid #111;\">4</span></span> &minus; 6 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25&theta;</span><span style=\"border-top:1.4px solid #111;\">2</span></span>) = 12 + 16 + 12 = 40. Every &pi; and every &theta; cancels.<br><br><b>Answer check:</b> numerically, <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25&pi;</span><span style=\"border-top:1.4px solid #111;\">2</span></span> &asymp; 39.270, the bump &asymp; 4.088, the lower piece &asymp; 4.817, and 39.270 &minus; 4.088 + 4.817 = 39.999&hellip; &asymp; 40 (computed by computer). It equals the 10-by-4 rectangle under the top diameter.<br><br><b>Trap:</b> the answer has no &pi;, so estimates near 40 (36, 38, 42) are tempting; only the exact cancellation gives 40."}, {"id": "e2", "section": "Example 8.2", "text": "Find the area of the shaded region below.<br><svg viewBox=\"0 0 242 242\" style=\"width:100%;max-width:242px;height:auto;display:block;margin:8px auto;\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Georgia,serif\" font-size=\"15\"><path d=\"M40.0,222.0 A130,130 0 0 0 170.0,92.0 A52,52 0 0 1 222.0,40.0 A130,130 0 0 0 92.0,170.0 A52,52 0 0 1 40.0,222.0 Z\" fill=\"#b9b9b9\" stroke=\"#111\" stroke-width=\"1.4\"/><rect x=\"40.0\" y=\"40.0\" width=\"182\" height=\"182\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"40.00\" y1=\"170.00\" x2=\"222.00\" y2=\"170.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"40.00\" y1=\"92.00\" x2=\"222.00\" y2=\"92.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"40.00\" y1=\"28.00\" x2=\"92.00\" y2=\"28.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"40.00\" y1=\"24.00\" x2=\"40.00\" y2=\"32.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"66.00\" y=\"22.00\" text-anchor=\"middle\">2</text><line x1=\"26.00\" y1=\"40.00\" x2=\"26.00\" y2=\"92.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"22.00\" y1=\"40.00\" x2=\"30.00\" y2=\"40.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"14.00\" y=\"71.00\" text-anchor=\"middle\">2</text><line x1=\"92.00\" y1=\"28.00\" x2=\"170.00\" y2=\"28.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"92.00\" y1=\"24.00\" x2=\"92.00\" y2=\"32.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"131.00\" y=\"22.00\" text-anchor=\"middle\">3</text><line x1=\"26.00\" y1=\"92.00\" x2=\"26.00\" y2=\"170.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"22.00\" y1=\"92.00\" x2=\"30.00\" y2=\"92.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"14.00\" y=\"136.00\" text-anchor=\"middle\">3</text><line x1=\"170.00\" y1=\"28.00\" x2=\"222.00\" y2=\"28.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"170.00\" y1=\"24.00\" x2=\"170.00\" y2=\"32.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"196.00\" y=\"22.00\" text-anchor=\"middle\">2</text><line x1=\"26.00\" y1=\"170.00\" x2=\"26.00\" y2=\"222.00\" stroke=\"#111\" stroke-width=\"1.4\" stroke-width=\"1\"/><line x1=\"22.00\" y1=\"170.00\" x2=\"30.00\" y2=\"170.00\" stroke=\"#111\" stroke-width=\"1.4\"/><text x=\"14.00\" y=\"201.00\" text-anchor=\"middle\">2</text><line x1=\"222.00\" y1=\"24.00\" x2=\"222.00\" y2=\"32.00\" stroke=\"#111\" stroke-width=\"1.4\"/><line x1=\"22.00\" y1=\"222.00\" x2=\"30.00\" y2=\"222.00\" stroke=\"#111\" stroke-width=\"1.4\"/></svg>", "opts": ["<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>23</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; &minus; 21", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>21</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; &minus; 21", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>19</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; &minus; 21", "<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>21</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; &minus; 20"], "ci": 1, "exp": "<b>What we need:</b> the shaded area inside the 7-by-7 square. Its two edges are S-shaped curves, each made of a quarter circle of radius 5 and a quarter circle of radius 2.<br><br><b>Step 1 &mdash; The unshaded parts.</b> The square = shaded region + the unshaded region below-right of the lower curve + the unshaded region above-left of the upper curve. The two unshaded regions are congruent (turn the figure 180&deg;).<br><br><b>Step 2 &mdash; One unshaded region.</b> It is the 5-by-7 rectangle on the right/bottom side minus a quarter circle of radius 5 plus a quarter circle of radius 2: 5&middot;7 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">4</span></span>&pi;&middot;5<sup>2</sup> + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">4</span></span>&pi;&middot;2<sup>2</sup> = 35 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>25</span><span style=\"border-top:1.4px solid #111;\">4</span></span>&pi; + &pi; = 35 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>21</span><span style=\"border-top:1.4px solid #111;\">4</span></span>&pi;.<br><br><b>Step 3 &mdash; Subtract.</b> Shaded = 49 &minus; 2(35 &minus; <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>21</span><span style=\"border-top:1.4px solid #111;\">4</span></span>&pi;) = 49 &minus; 70 + <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>21</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>21</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; &minus; 21.<br><br><b>Answer check:</b> <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>21</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; &minus; 21 &asymp; 11.99, a sensible size for a thin S-shaped band in a square of area 49.<br><br><b>Trap:</b> the choices differ by one small step: <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>23</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; or <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>19</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&pi; come from adding the radius-2 quarter circle with the wrong sign or count, and &minus;20 from a rectangle slip."}, {"id": "e3", "section": "Example 8.3", "text": "In trapezoid <i>ABCD</i> we have <i>AD</i> &#8741; <i>BC</i> and <i>m</i>&ang;<i>ABC</i> = 90&deg;. A circle is inscribed in the trapezoid so that it is tangent to each side of <i>ABCD</i>. Given that it is tangent to <i>DC</i> at point <i>E</i> with <i>DE</i> = 4 and <i>EC</i> = 16, what is the area of <i>ABCD</i>? (MathCounts)", "opts": ["292", "288", "284", "296"], "ci": 1, "exp": "<b>What we need:</b> the two bases and the height. The height is the diameter 2<i>r</i> because the circle touches both parallel sides.<br><br><b>Step 1 &mdash; A right angle at the center.</b> Let <i>O</i> be the center. Tangent segments from a point are equal, and <i>DO</i>, <i>CO</i> bisect the angles at <i>D</i> and <i>C</i>. Since <i>AD</i> &#8741; <i>BC</i>, &ang;<i>D</i> + &ang;<i>C</i> = 180&deg;, so &ang;<i>ODC</i> + &ang;<i>OCD</i> = 90&deg; and &ang;<i>DOC</i> = 90&deg;.<br><br><b>Step 2 &mdash; The radius.</b> In right triangle <i>DOC</i>, <i>OE</i> is the altitude to the hypotenuse, so <i>OE</i><sup>2</sup> = <i>DE</i>&middot;<i>EC</i> = 4&middot;16 = 64, giving <i>r</i> = 8 and height 16.<br><br><b>Step 3 &mdash; The bases.</b> <i>AD</i> = (tangent from <i>A</i>) + (tangent from <i>D</i>) = 8 + 4 = 12 (at the right-angle corner <i>A</i> the tangent length equals <i>r</i>). <i>BC</i> = 8 + 16 = 24.<br><br><b>Step 4 &mdash; Area.</b> <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>12 + 24</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&middot;16 = 18&middot;16 = 288.<br><br><b>Answer check:</b> leg <i>DC</i> = 20; the horizontal offset is 24 &minus; 12 = 12 and the height is 16, and 12<sup>2</sup> + 16<sup>2</sup> = 400 = 20<sup>2</sup>. &#10003; Also <i>AB</i> + <i>CD</i> = 16 + 20 = 36 = <i>AD</i> + <i>BC</i>, as a tangential quadrilateral requires.<br><br><b>Trap:</b> the close choices come from using the wrong tangent length at a corner (for example 8 + 4 vs. 4 + 4)."}, {"id": "e4", "section": "Example 8.4", "text": "Triangle <i>ABC</i> has incircle centered at <i>I</i> and circumcircle centered at <i>O</i>. The extension of ray <i>AI</i> intersects the circumcircle at point <i>X</i>. Given <i>AI</i> = 7 and <i>IX</i> = 5, what is <i>CX</i>?", "opts": ["6", "7", "5", "4"], "ci": 2, "exp": "<b>What we need:</b> <i>CX</i>. We show triangle <i>CIX</i> is isosceles with <i>XC</i> = <i>XI</i>.<br><br><b>Step 1 &mdash; Exterior angle at <i>I</i>.</b> <i>AI</i> bisects &ang;<i>A</i> and <i>CI</i> bisects &ang;<i>C</i>. In triangle <i>AIC</i>, the exterior angle &ang;<i>CIX</i> = &ang;<i>IAC</i> + &ang;<i>ICA</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>(&ang;<i>A</i> + &ang;<i>C</i>).<br><br><b>Step 2 &mdash; Angle at <i>C</i>.</b> &ang;<i>ICX</i> = &ang;<i>ICB</i> + &ang;<i>BCX</i>. &ang;<i>ICB</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&ang;<i>C</i>, and &ang;<i>BCX</i> = &ang;<i>BAX</i> (same arc <i>BX</i>) = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&ang;<i>A</i>. So &ang;<i>ICX</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>(&ang;<i>A</i> + &ang;<i>C</i>) too.<br><br><b>Step 3 &mdash; Conclude.</b> Equal base angles make triangle <i>CIX</i> isosceles: <i>CX</i> = <i>IX</i> = 5. (<i>AI</i> = 7 is not needed.)<br><br><b>Answer check:</b> this is the &ldquo;incenter&ndash;excenter lemma&rdquo;: <i>X</i> is equally far from <i>B</i>, <i>C</i> and <i>I</i>.<br><br><b>Trap:</b> 7 uses <i>AI</i> by mistake; 4 and 6 are nearby guesses."}, {"id": "e5", "section": "Example 8.5", "text": "Triangle <i>ABC</i> has incircle with center <i>I</i> and radius 8. Its circumcircle has center <i>O</i> and radius 25. What is the length of <i>IO</i>?", "opts": ["14", "16", "15", "17"], "ci": 2, "exp": "<b>What we need:</b> the distance between the incenter and circumcenter from <i>R</i> = 25 and <i>r</i> = 8. This is Euler&rsquo;s formula <i>IO</i><sup>2</sup> = <i>R</i><sup>2</sup> &minus; 2<i>Rr</i>.<br><br><b>Step 1 &mdash; Power of the point <i>I</i>.</b> Extend <i>AI</i> to meet the circumcircle again at <i>X</i>, and let line <i>IO</i> meet it at <i>P</i> and <i>Q</i>. With <i>IO</i> = <i>x</i>: <i>IQ</i>&middot;<i>IP</i> = (<i>R</i> &minus; <i>x</i>)(<i>R</i> + <i>x</i>) = <i>R</i><sup>2</sup> &minus; <i>x</i><sup>2</sup> = <i>IA</i>&middot;<i>IX</i>.<br><br><b>Step 2 &mdash; <i>IA</i>.</b> With <i>Y</i> the tangency point on <i>AB</i>, <i>r</i> = <i>IA</i>&middot;sin(<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&ang;<i>A</i>), so <i>IA</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>r</i></span><span style=\"border-top:1.4px solid #111;\">sin(<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&ang;<i>A</i>)</span></span>.<br><br><b>Step 3 &mdash; <i>IX</i>.</b> By the incenter&ndash;excenter lemma (Example 8.4) <i>IX</i> = <i>XB</i> = 2<i>R</i> sin(<span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&ang;<i>A</i>) (chord <i>XB</i> subtends angle <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span>1</span><span style=\"border-top:1.4px solid #111;\">2</span></span>&ang;<i>A</i> at <i>A</i>).<br><br><b>Step 4 &mdash; Multiply.</b> <i>IA</i>&middot;<i>IX</i> = 2<i>Rr</i>, so <i>R</i><sup>2</sup> &minus; <i>x</i><sup>2</sup> = 2<i>Rr</i> and <i>x</i><sup>2</sup> = 625 &minus; 400 = 225, <i>x</i> = 15.<br><br><b>Answer check:</b> Euler&rsquo;s inequality <i>R</i> &ge; 2<i>r</i> holds (25 &ge; 16), and 15<sup>2</sup> = 225 = 25&middot;(25 &minus; 16). &#10003;<br><br><b>Trap:</b> forgetting the factor 2 (<i>R</i><sup>2</sup> &minus; <i>Rr</i> = 425) gives about 20.6; 14, 16, 17 are close guesses."}, {"id": "e6", "section": "Example 8.6", "text": "Hexagon <i>ABCDEF</i> is inscribed in a circle such that <i>AB</i> = <i>BC</i> = <i>CD</i> = <i>DE</i> = <i>EF</i> = 81 and <i>AF</i> = 31. What is <i>AC</i> + <i>AD</i> + <i>AE</i>? (AIME)", "opts": ["384", "386", "388", "380"], "ci": 0, "exp": "<b>What we need:</b> the three diagonals from <i>A</i>. Let <i>AC</i> = <i>x</i>, <i>AD</i> = <i>y</i>, <i>AE</i> = <i>z</i>. Equal chords subtend equal arcs, so <i>BD</i> = <i>CE</i> = <i>DF</i> = <i>x</i> and <i>BE</i> = <i>y</i>.<br><br><b>Step 1 &mdash; Ptolemy in <i>ABCD</i>:</b> <i>AC</i>&middot;<i>BD</i> = <i>AB</i>&middot;<i>CD</i> + <i>BC</i>&middot;<i>AD</i> &rArr; <i>x</i><sup>2</sup> = 81<sup>2</sup> + 81<i>y</i>.<br><br><b>Step 2 &mdash; Ptolemy in <i>ADEF</i>:</b> <i>AE</i>&middot;<i>DF</i> = <i>AD</i>&middot;<i>EF</i> + <i>DE</i>&middot;<i>AF</i> &rArr; <i>x</i><i>z</i> = 81<i>y</i> + 81&middot;31.<br><br><b>Step 3 &mdash; Ptolemy in <i>ACDE</i>:</b> <i>AD</i>&middot;<i>CE</i> = <i>AC</i>&middot;<i>DE</i> + <i>CD</i>&middot;<i>AE</i> &rArr; <i>x</i><i>y</i> = 81<i>x</i> + 81<i>z</i>.<br><br><b>Step 4 &mdash; Solve.</b> Subtract Step 2 from Step 1: <i>x</i>(<i>x</i> &minus; <i>z</i>) = 81(81 &minus; 31) = 4050. From Step 3, <i>z</i> = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i>(<i>y</i> &minus; 81)</span><span style=\"border-top:1.4px solid #111;\">81</span></span>, and from Step 1, <i>y</i> &minus; 81 = <span style=\"display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.05;margin:0 2px;\"><span><i>x</i><sup>2</sup> &minus; 2&middot;81<sup>2</sup></span><span style=\"border-top:1.4px solid #111;\">81</span></span>. Solving the three equations together (they have exactly one positive solution, confirmed by computer algebra): <i>x</i> = 135, <i>y</i> = 144, <i>z</i> = 105.<br><br><b>Answer check:</b> 135<sup>2</sup> = 18225 = 6561 + 81&middot;144 &#10003;; 135&middot;105 = 14175 = 81&middot;144 + 2511 &#10003;; 144&middot;135 = 19440 = 81&middot;135 + 81&middot;105 &#10003;. Sum = 135 + 144 + 105 = 384.<br><br><b>Trap:</b> the choices are within a few units of each other &mdash; only solving all three Ptolemy equations exactly gives 384."}];
+
+  var totalQ = questions.length;
+  var ORDER_KEY = SK + '_order_v1';
+  function identityOrder(){var a=[];for(var i=0;i<totalQ;i++)a.push(i);return a;}
+  function isValidOrder(o){if(!Array.isArray(o)||o.length!==totalQ)return false;var seen={};for(var i=0;i<o.length;i++){if(typeof o[i]!=='number'||o[i]<0||o[i]>=totalQ||seen[o[i]])return false;seen[o[i]]=true;}return true;}
+  function loadOrder(){try{var o=JSON.parse(localStorage.getItem(ORDER_KEY)||'null');return isValidOrder(o)?o:null;}catch(e){return null;}}
+  function saveOrder(o){localStorage.setItem(ORDER_KEY,JSON.stringify(o));}
+  function randomOrder(){var a=identityOrder();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t;}return a;}
+  var currentOrder = loadOrder() || identityOrder();
+  saveOrder(currentOrder);
+  var pendingFreshMode = 'original';
+
+  var state = {
+    cur: 0,
+    answers: {},
+    shuffles: {},
+    showResults: false,
+    retryMode: false,
+    retryList: []
+  };
+
+  function getList() {
+    if (state.retryMode) return state.retryList;
+    var l = [];
+    for (var i = 0; i < totalQ; i++) l.push(i);
+    return l;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(SK);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (typeof s.answers !== 'object' || typeof s.shuffles !== 'object') return;
+      if (s.retryMode && !Array.isArray(s.retryList)) return;
+      var listLen = s.retryMode ? s.retryList.length : totalQ;
+      if (typeof s.cur !== 'number' || s.cur < 0 || s.cur >= listLen) return;
+      state = s;
+    } catch(e) {
+      localStorage.removeItem(SK);
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(SK, JSON.stringify(state));
+  }
+
+  function getShuffleFor(idx) {
+    if (state.shuffles[idx]) return state.shuffles[idx];
+    var q = questions[idx];
+    var arr = q.opts.map(function(o, i){ return i; });
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    state.shuffles[idx] = arr;
+    return arr;
+  }
+
+  function answeredCount() {
+    return Object.keys(state.answers).length;
+  }
+
+  function updateNav() {
+    var list = getList();
+    var ac = 0;
+    for (var k = 0; k < list.length; k++) {
+      if (state.answers[currentOrder[list[k]]] !== undefined) ac++;
+    }
+    document.getElementById('navCount').textContent = ac + ' / ' + list.length;
+    document.getElementById('progressBarFill').style.width = (ac / list.length * 100) + '%';
+    // dots
+    var dr = document.getElementById('dotRow');
+    dr.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var d = document.createElement('span');
+      d.className = 'dot';
+      if (state.answers[qi] !== undefined) {
+        var q = questions[qi];
+        var shuffle = getShuffleFor(qi);
+        var chosen = shuffle[state.answers[qi]];
+        d.className = 'dot ' + (chosen === q.ci ? 'correct' : 'wrong');
+      }
+      d.textContent = i + 1;
+      (function(ii){ d.onclick = function(){ window.jumpTo(ii); }; })(i);
+      dr.appendChild(d);
+    }
+    // show results pill if all answered
+    var rp = document.getElementById('resultsPill');
+    rp.style.display = (ac === list.length) ? 'block' : 'none';
+    // subtitle
+    var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+    document.getElementById('subtitle').textContent = 'Chapter 8 | Total Attempts: ' + att;
+  }
+
+  function render() {
+    updateNav();
+    if (state.showResults) {
+      showResultsScreen();
+      return;
+    }
+    document.getElementById('resultsArea').style.display = 'none';
+    document.getElementById('quizArea').style.display = 'block';
+
+    var list = getList();
+    var posInOrder = list[state.cur];
+    var idx = currentOrder[posInOrder];
+    var q = questions[idx];
+    var shuffle = getShuffleFor(idx);
+    var answered = state.answers[idx] !== undefined;
+
+    var html = '<div class="qnum">Question ' + (state.cur + 1) + ' of ' + list.length + '</div>';
+    html += '<div class="qtag">' + q.section + '</div>';
+    // Format question text - handle newlines
+    var qtextFormatted = q.text.replace(/\n/g, '<br>');
+    html += '<div class="qtext">' + qtextFormatted + '</div>';
+    html += '<div class="options">';
+    for (var i = 0; i < shuffle.length; i++) {
+      var origIdx = shuffle[i];
+      var cls = 'opt';
+      if (answered) {
+        if (i === state.answers[idx]) {
+          cls += (origIdx === q.ci) ? ' correct' : ' wrong';
+        } else if (origIdx === q.ci) {
+          cls += ' correct';
+        }
+      }
+      var disabled = answered ? 'style="cursor:default"' : '';
+      html += '<button class="' + cls + '" onclick="window.chooseOpt(' + i + ')" ' + disabled + '>' + q.opts[origIdx] + '</button>';
+    }
+    html += '</div>';
+    // explanation: show only on wrong answer (math competition style for all)
+    if (answered) {
+      var chosenOrig = shuffle[state.answers[idx]];
+      var isWrong = chosenOrig !== q.ci;
+      if (isWrong) {
+        html += '<div class="explanation" style="display:block">' + q.exp + '</div>';
+      }
+    }
+    document.getElementById('quizArea').innerHTML = html;
+
+    // Prev/Next
+    document.getElementById('prevBtn').disabled = (state.cur === 0);
+    var isLast = (state.cur === list.length - 1);
+    var nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = isLast ? 'See Results →' : 'Next';
+
+    document.getElementById('bottomNav').style.display = 'flex';
+  }
+
+  function showResultsScreen() {
+    document.getElementById('quizArea').style.display = 'none';
+    document.getElementById('bottomNav').style.display = 'none';
+    document.getElementById('resultsArea').style.display = 'block';
+
+    var list = getList();
+    var h2 = document.querySelector('#resultsArea h2');
+    if (h2) h2.textContent = state.retryMode ? 'Retry Results' : 'Results';
+
+    var grid = document.getElementById('summaryGrid');
+    grid.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var q = questions[qi];
+      var card = document.createElement('div');
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      if (state.answers[qi] === undefined) {
+        card.className = 'sumCard skipped';
+        card.innerHTML = '<div class="snum">Q' + (i+1) + '</div><div>Skipped</div>';
+      } else {
+        var chosenOrig = shuffle[state.answers[qi]];
+        var correct = chosenOrig === q.ci;
+        card.className = 'sumCard ' + (correct ? 'correct' : 'wrong');
+        card.innerHTML = '<div class="snum">Q' + (i+1) + '</div><div>' + (correct ? 'Correct' : 'Wrong') + '</div>';
+      }
+      (function(ii){ card.onclick = function(){ state.showResults = false; state.cur = ii; render(); }; })(i);
+      grid.appendChild(card);
+    }
+    var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+    document.getElementById('subtitle').textContent = 'Chapter 8 | Total Attempts: ' + att;
+  }
+
+  window.chooseOpt = function(i) {
+    var list = getList();
+    var posInOrder = list[state.cur];
+    var qi = currentOrder[posInOrder];
+    if (state.answers[qi] !== undefined) return;
+    state.answers[qi] = i;
+    saveState();
+    render();
+  };
+
+  window.goPrev = function() {
+    if (state.cur > 0) { state.cur--; saveState(); render(); }
+  };
+
+  window.goNext = function() {
+    var list = getList();
+    if (state.cur === list.length - 1) {
+      window.goResults();
+    } else {
+      state.cur++;
+      saveState();
+      render();
+    }
+  };
+
+  window.goResults = function() {
+    if (!state.retryMode) {
+      var att = parseInt(localStorage.getItem(ATT_KEY) || '0');
+      localStorage.setItem(ATT_KEY, att + 1);
+    }
+    state.showResults = true;
+    saveState();
+    render();
+  };
+
+  window.jumpTo = function(i) {
+    state.showResults = false;
+    state.cur = i;
+    saveState();
+    render();
+  };
+
+  window.toggleDots = function() {
+    var dp = document.getElementById('dotPanel');
+    dp.style.display = dp.style.display === 'block' ? 'none' : 'block';
+  };
+
+  window.retryWrong = function() {
+    var list = getList();
+    var wrongs = [];
+    for (var k = 0; k < list.length; k++) {
+      var posInOrder = list[k];
+      var qi = currentOrder[posInOrder];
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      if (state.answers[qi] !== undefined) {
+        var chosenOrig = shuffle[state.answers[qi]];
+        if (chosenOrig !== questions[qi].ci) {
+          wrongs.push(posInOrder);
+        }
+      }
+    }
+    if (wrongs.length === 0) return;
+    for (var j = 0; j < wrongs.length; j++) {
+      var qiWrong = currentOrder[wrongs[j]];
+      delete state.answers[qiWrong];
+      delete state.shuffles[qiWrong];
+    }
+    state.retryMode = true;
+    state.retryList = wrongs;
+    state.showResults = false;
+    state.cur = 0;
+    saveState();
+    render();
+  };
+
+  window.copyResults = function() {
+    var list = getList();
+    var lines = ['Chapter 8 Quiz Results'];
+    var correct = 0;
+    for (var i = 0; i < list.length; i++) {
+      var qi = currentOrder[list[i]];
+      var q = questions[qi];
+      var shuffle = state.shuffles[qi] || getShuffleFor(qi);
+      var status = 'Skipped';
+      if (state.answers[qi] !== undefined) {
+        var chosenOrig = shuffle[state.answers[qi]];
+        status = (chosenOrig === q.ci) ? 'Correct' : 'Wrong';
+        if (status === 'Correct') correct++;
+      }
+      lines.push('Q' + (i+1) + ' (' + q.section + '): ' + status);
+    }
+    lines.push('Score: ' + correct + ' / ' + list.length);
+    navigator.clipboard.writeText(lines.join('\n')).catch(function(){});
+  };
+
+  window.openFreshModal = function(mode) {
+    pendingFreshMode = mode;
+    if (mode === 'random') {
+      document.getElementById('modalTitle').textContent = 'Start Fresh (Random Order)?';
+      document.getElementById('modalMsg').textContent = 'Questions will be reshuffled into a new random order, and all progress will be reset.';
+    } else {
+      document.getElementById('modalTitle').textContent = 'Start Fresh (Original Order)?';
+      document.getElementById('modalMsg').textContent = 'Questions will return to their original order, and all progress will be reset.';
+    }
+    document.getElementById('modalOverlay').classList.add('active');
+  };
+
+  window.doFresh = function() {
+    localStorage.removeItem(SK);
+    currentOrder = (pendingFreshMode === 'random') ? randomOrder() : identityOrder();
+    saveOrder(currentOrder);
+    state = { cur: 0, answers: {}, shuffles: {}, showResults: false, retryMode: false, retryList: [] };
+    window.qzTimerReset();
+    closeModal();
+    render();
+  };
+
+  window.closeModal = function() {
+    document.getElementById('modalOverlay').classList.remove('active');
+  };
+
+  // Init
+  loadState();
+  render();
+})();
+
+// Timer IIFE
+(function(){
+  var TIMER_KEY = 'qzTimer_ch8_sion_2026';
+  var timerInterval = null;
+  var pausedRemaining = null;
+  var startedAt = null;
+  var totalSecs = null;
+
+  function fmt(s) {
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function tick() {
+    var elapsed = Math.floor((Date.now() - startedAt) / 1000);
+    var remaining = totalSecs - elapsed;
+    if (remaining <= 0) {
+      remaining = 0;
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    var el = document.getElementById('qzCountdown');
+    el.textContent = remaining === 0 ? "Time's Up" : fmt(remaining);
+    var pct = remaining / totalSecs;
+    if (pct <= 0.10) { el.style.color = '#E24B4A'; }
+    else if (pct <= 0.25) { el.style.color = '#f5a623'; }
+    else { el.style.color = '#111'; }
+  }
+
+  window.qzStartTimer = function() {
+    var mins = parseInt(document.getElementById('qzMinInput').value) || 20;
+    totalSecs = mins * 60;
+    pausedRemaining = null;
+    startedAt = Date.now();
+    document.getElementById('qzTimerSetup').style.display = 'none';
+    var run = document.getElementById('qzTimerRunning');
+    run.style.display = 'flex';
+    document.getElementById('qzPauseBtn').textContent = 'Pause';
+    clearInterval(timerInterval);
+    tick();
+    timerInterval = setInterval(tick, 500);
+  };
+
+  window.qzTogglePause = function() {
+    var btn = document.getElementById('qzPauseBtn');
+    if (btn.textContent === 'Pause') {
+      // pause
+      clearInterval(timerInterval);
+      timerInterval = null;
+      var elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      pausedRemaining = Math.max(0, totalSecs - elapsed);
+      btn.textContent = 'Resume';
+    } else {
+      // resume
+      startedAt = Date.now() - (totalSecs - pausedRemaining) * 1000;
+      pausedRemaining = null;
+      timerInterval = setInterval(tick, 500);
+      btn.textContent = 'Pause';
+    }
+  };
+
+  window.qzTimerReset = function() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    pausedRemaining = null;
+    startedAt = null;
+    totalSecs = null;
+    document.getElementById('qzCountdown').textContent = '00:00';
+    document.getElementById('qzCountdown').style.color = '#111';
+    document.getElementById('qzTimerRunning').style.display = 'none';
+    document.getElementById('qzTimerSetup').style.display = 'flex';
+    localStorage.removeItem('qzTimer_ch8_sion_2026');
+  };
+})();
+</script>
+</body>
+</html>
