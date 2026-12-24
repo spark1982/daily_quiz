@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grant Math Competition - Chapter 18</title>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;padding:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff;max-width:700px;margin:0 auto;}
+.title-hd{text-align:center;font-size:1.5rem;font-weight:800;color:#1D9E75;padding:10px 0 2px;}
+.instruction{text-align:center;font-size:0.88rem;color:#555;padding:6px 12px 10px;background:#fff;}
+#qzAttemptsBar{text-align:center;font-size:0.8rem;color:#888;margin-bottom:6px;}
+#qzAttemptsBar span{font-weight:700;color:#185FA5;margin-left:4px;}
+
+.timer-bar{background:#fff;border-bottom:1px solid #d0dce8;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+.timer-setup{display:flex;align-items:center;gap:8px;font-size:0.85rem;color:#444;}
+.timer-setup label{font-weight:700;}
+.timer-setup input[type="number"]{width:56px;padding:5px 6px;border:1.5px solid #d0dce8;border-radius:6px;font-size:0.9rem;text-align:center;}
+.timer-start-btn{background:#185FA5;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:0.85rem;font-weight:700;cursor:pointer;}
+.timer-start-btn:active{opacity:0.8;}
+.timer-running{display:flex;align-items:center;gap:8px;}
+.timer-label{font-size:0.78rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.02em;}
+.timer-display{font-size:1.1rem;font-weight:900;color:#185FA5;font-family:'Courier New',monospace;letter-spacing:0.02em;}
+.timer-display.warn{color:#f5a623;}
+.timer-display.danger{color:#E24B4A;}
+.timer-pause-btn{background:#e8edf4;color:#185FA5;border:1.5px solid #185FA5;border-radius:6px;padding:5px 12px;font-size:0.8rem;font-weight:700;cursor:pointer;}
+
+.q-tag{display:inline-block;background:#1D9E75;color:#fff;border-radius:14px;padding:3px 12px;font-size:0.78rem;margin-bottom:8px;}
+.q-num{font-size:0.82rem;color:#888;margin-bottom:4px;}
+.passage-box{background:#f0f4ff;border-left:4px solid #185FA5;border-radius:8px;padding:12px 14px;margin-bottom:12px;font-size:0.92rem;color:#222;line-height:1.65;}
+.context-box{background:#f0f4ff;border-left:4px solid #185FA5;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:0.92rem;color:#222;line-height:1.6;}
+.q-text{font-size:1.05rem;font-weight:700;color:#111;margin-bottom:14px;line-height:1.5;}
+.opt-btn{display:block;width:100%;padding:12px 14px;margin:6px 0;border:2px solid transparent;border-radius:10px;background:#e8edf4;color:#111;font-size:0.95rem;text-align:left;cursor:pointer;}
+.opt-btn.correct{background:#E1F5EE;border-color:#1D9E75;color:#085041;}
+.opt-btn.wrong{background:#FCEBEB;border-color:#E24B4A;color:#501313;}
+.opt-btn:disabled{cursor:default;}
+.exp-box{background:#fff8e1;border-left:4px solid #f5a623;border-radius:8px;padding:10px 14px;margin-top:10px;font-size:0.88rem;color:#444;display:none;white-space:pre-line;}
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
+.nav-btn{padding:10px 22px;border-radius:20px;border:none;cursor:pointer;font-size:0.93rem;font-weight:600;}
+.prev-btn{background:#e8edf4;color:#1D9E75;}
+.next-btn{background:#1D9E75;color:#fff;}
+.prog-track{background:#d7dde6;border-radius:3px;height:6px;flex:1;margin:0 10px;}
+.prog-fill{background:#185FA5;border-radius:3px;height:6px;width:0%;transition:width 0.2s;}
+#dot-panel{display:none;max-height:170px;overflow-y:auto;padding:8px;background:#f5f7fa;border-radius:8px;margin-bottom:8px;}
+.dot{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-size:11px;cursor:pointer;margin:2px;color:#fff;}
+.results-card{background:#f5f7fa;border-radius:10px;padding:14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;padding:24px;border-radius:16px;max-width:340px;margin:20px;text-align:center;}
+
+.fr{display:inline-block;vertical-align:middle;text-align:center;font-style:italic;}
+.fr .fn,.fr .fd{display:block;font-size:0.78em;line-height:1.25;padding:0 3px;}
+.fr .fb{display:block;border-top:1.5px solid currentColor;min-width:14px;}
+.mblock{text-align:center;margin:10px 0;font-size:1.05em;font-style:italic;line-height:2;}
+.radical{display:inline-flex;align-items:center;vertical-align:middle;}
+.radical-index{font-size:0.65em;align-self:flex-start;margin-right:1px;line-height:1;}
+.radical-symbol{display:inline-flex;align-items:stretch;}
+.radical-symbol::before{content:"\221A";font-size:1.15em;line-height:1;position:relative;top:2px;}
+.radical-content{border-top:2.5px solid currentColor;padding:1px 4px 1px 2px;display:inline-block;line-height:1.3;}
+.matrix-table{display:inline-table;vertical-align:middle;border-left:2.5px solid #111;border-right:2.5px solid #111;padding:2px 4px;margin:0 4px;border-collapse:collapse;}
+.matrix-table td{padding:3px 10px;text-align:center;font-style:italic;font-size:1.02em;}
+.matrix-label{font-style:italic;font-weight:700;}
+  /* textbook typeface (2026-09-23): Charter-family serif, upright numerals, italic variables */
+  body, button, .opt-btn, .q-text, .exp-box, .passage-box { font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, 'Times New Roman', serif; }
+  .q-text { font-weight: 400; font-size: 1.12rem; }
+  .opt-btn { font-size: 1.02rem; }
+  .q-text i, .opt-btn i, .exp-box i { font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="title-hd">Grant Math Competition - Chapter 18</div>
+<div class="instruction">Choose the correct answer for each problem.</div>
+<div id="qzAttemptsBar">Total Attempts:<span id="qzAttemptsCount">0</span></div>
+
+<div class="timer-bar" id="timerBar">
+  <div class="timer-setup" id="timerSetup">
+    <label for="timerMinutesInput">Set Time Limit:</label>
+    <input type="number" id="timerMinutesInput" min="1" max="180" value="20"> min
+    <button class="timer-start-btn" onclick="startTimer()">Start</button>
+  </div>
+  <div class="timer-running" id="timerRunning" style="display:none;">
+    <span class="timer-label">Time Left</span>
+    <span class="timer-display" id="timerDisplay">20:00</span>
+  </div>
+</div>
+
+<div id="nav-bar" style="display:flex;align-items:center;gap:8px;margin:10px 0;">
+  <span id="nav-count" style="font-size:13px;white-space:nowrap;color:#555;">0 / N</span>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+  <button onclick="toggleJump()" id="jump-btn" style="font-size:12px;padding:4px 10px;border:1px solid #185FA5;border-radius:14px;background:#fff;color:#185FA5;cursor:pointer;white-space:nowrap;">Jump &#9662;</button>
+</div>
+<div id="dot-panel"></div>
+
+<div id="quizArea" style="display:none;">
+  <div><span class="q-tag" id="q-tag-label"></span></div>
+  <div class="q-num" id="q-num"></div>
+  <div class="passage-box" id="passage-box" style="display:none;"></div>
+  <div class="context-box" id="context-box" style="display:none;"></div>
+  <div class="q-text" id="q-text"></div>
+  <div id="opts-area"></div>
+  <div class="exp-box" id="exp-box"></div>
+  <div class="nav-row">
+    <button class="nav-btn prev-btn" onclick="go(-1)">Prev</button>
+    <button class="nav-btn next-btn" id="next-btn" onclick="go(1)">Next</button>
+  </div>
+</div>
+
+<div id="resultsArea" style="display:none;">
+  <h2 style="text-align:center;color:#1D9E75;margin:16px 0 8px;">Results</h2>
+  <div id="results-summary" style="text-align:center;font-size:1.1rem;margin-bottom:14px;"></div>
+  <div id="results-cards"></div>
+  <button onclick="retryWrong()" style="display:block;width:100%;padding:13px;background:#1D9E75;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;margin-bottom:12px;">Retry Wrong Ones</button>
+  <button onclick="copyRes()" style="display:block;width:100%;padding:13px;background:#185FA5;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;margin-bottom:12px;">Copy All Results</button>
+  <button onclick="openFreshModalOriginal()" style="display:block;width:100%;padding:13px;background:#e8edf4;color:#111;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer;margin-bottom:12px;">Start Fresh (Original Order)</button>
+  <button onclick="openFreshModalRandom()" style="display:block;width:100%;padding:13px;background:#e8edf4;color:#111;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer;">Start Fresh (Random Order)</button>
+</div>
+
+<div class="modal-overlay" id="freshModal">
+  <div class="modal-box">
+    <h3 id="freshModalTitle" style="margin:0 0 10px;color:#185FA5;font-size:1.05rem;">Start Fresh?</h3>
+    <p id="freshModalText" style="font-size:0.95rem;color:#444;margin:0 0 16px;">All progress will be lost.</p>
+    <button onclick="confirmFresh()" style="background:#E24B4A;color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:0.95rem;cursor:pointer;margin-right:8px;">Yes, Start Fresh</button>
+    <button onclick="closeFreshModal()" style="background:#e8edf4;color:#111;border:none;padding:11px 22px;border-radius:8px;font-size:0.95rem;cursor:pointer;">Cancel</button>
+  </div>
+</div>
+
+<script>
+(function(){
+
+var QUIZ_KEY = 'quiz_grantmathcomp_ch18_20_20261223_v1';
+var ATT_KEY  = 'quiz_grantmathcomp_ch18_20_att_20261223_v1';
+var ORDER_KEY = 'quiz_grantmathcomp_ch18_20_20261223_v1_order_v1';
+var QUIZ_LABEL = 'Grant Math Competition - Chapter 18 - Results';
+
+function fr(n, d) {
+  return '<span class="fr"><span class="fn">'+n+'</span><span class="fb"></span><span class="fd">'+d+'</span></span>';
+}
+function mx(w, n, d) {
+  return w+'&thinsp;'+fr(n,d);
+}
+function R(idx, inner) {
+  var i = idx ? '<span class="radical-index">'+idx+'</span>' : '';
+  return '<span class="radical">'+i+
+         '<span class="radical-symbol">'+
+           '<span class="radical-content">'+inner+'</span>'+
+         '</span></span>';
+}
+function mat(rows) {
+  var html = '<table class="matrix-table"><tbody>';
+  for (var r=0;r<rows.length;r++){
+    html += '<tr>';
+    for (var c=0;c<rows[r].length;c++){ html += '<td>'+rows[r][c]+'</td>'; }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  return html;
+}
+
+var RAW_QUESTIONS = [{"q": "What is the area of a square with side length 10?", "opts": ["100", "40", "20", "1,000"], "ci": 0, "exp": "The area of a square is side &times; side: 10 &times; 10 = 100. 40 is the perimeter (4 &times; 10), not the area."}, {"q": "What is the length of a rectangle with area 80 and width 10?", "opts": ["8", "70", "40", "800"], "ci": 0, "exp": "Area = length &times; width, so 80 = length &times; 10. Divide: 80 &divide; 10 = 8."}, {"q": "What is the area of a triangle with base 16 and height 20? (Note: The height is perpendicular to the base)", "opts": ["160", "320", "36", "80"], "ci": 0, "exp": "The area of a triangle is &frac12; &times; base &times; height: &frac12; &times; 16 &times; 20 = 160. 320 forgets to take half."}, {"q": "What is the circumference of a circle with diameter 16? Express your answer in terms of &pi;.", "opts": ["16&pi;", "8&pi;", "32&pi;", "64&pi;"], "ci": 0, "exp": "Circumference = &pi; &times; diameter = 16&pi;. 8&pi; uses the radius instead of the diameter, and 64&pi; is the area."}, {"q": "What is the area of a circle with diameter 22? Express your answer in terms of &pi;.", "opts": ["121&pi;", "484&pi;", "22&pi;", "44&pi;"], "ci": 0, "exp": "The radius is half the diameter: 22 &divide; 2 = 11. Area = &pi; &times; <i>r</i> &times; <i>r</i> = &pi; &times; 11 &times; 11 = 121&pi;. 484&pi; squares the diameter instead of the radius."}, {"q": "A triangle and a square have the same area. If the base of the triangle is 12 and the side length of the square is 6, what is the height of the triangle? (Note: The height is perpendicular to the base)", "opts": ["6", "3", "12", "36"], "ci": 0, "exp": "The square&rsquo;<i>s</i> area is 6 &times; 6 = 36, so the triangle&rsquo;<i>s</i> area is also 36. &frac12; &times; 12 &times; height = 36, so 6 &times; height = 36 and the height is 6. 3 forgets the &frac12; in the triangle formula."}, {"q": "A square and a rectangle have the same area. If the rectangle&rsquo;<i>s</i> length is 9 and its width is 4, what is the side length of the square?", "opts": ["6", "36", "13", "9"], "ci": 0, "exp": "The rectangle&rsquo;<i>s</i> area is 9 &times; 4 = 36. The square has area 36, and 6 &times; 6 = 36, so its side is 6. 36 is the area, not the side."}, {"q": "An isosceles right triangle has the same area as a rectangle with side lengths 10 and 5. What is the length of one of the legs of the right triangle?", "opts": ["10", "5", "50", "25"], "ci": 0, "exp": "The rectangle&rsquo;<i>s</i> area is 10 &times; 5 = 50. In an isosceles right triangle the two legs are equal, so area = &frac12; &times; leg &times; <i>leg</i> = 50. Then leg &times; <i>leg</i> = 100, so each leg is 10.", "tag": "Challenge", "tagColor": "#f5a623"}, {"q": "Find the area of a rectangle with length 10 and perimeter 30.", "opts": ["50", "200", "100", "20"], "ci": 0, "exp": "Perimeter = 2 &times; (length + width), so 30 = 2 &times; (10 + width). Then 10 + width = 15, so the width is 5. Area = 10 &times; 5 = 50. 200 multiplies 10 by 20 (30 &minus; 10) without finding the width correctly."}, {"q": "What is the area of a right triangle with legs 11 and 60, and hypotenuse 61?", "opts": ["330", "660", "671", "1,830"], "ci": 0, "exp": "In a right triangle the two legs are the base and the height. Area = &frac12; &times; 11 &times; 60 = 330. The hypotenuse 61 is not needed. 660 forgets to take half, and 671 uses the hypotenuse (11 &times; 61)."}, {"q": "Find the circumference of a circle with area 81&pi;. Express your answer in terms of &pi;.", "opts": ["18&pi;", "9&pi;", "81&pi;", "162&pi;"], "ci": 0, "exp": "Area = &pi; &times; <i>r</i> &times; <i>r</i> = 81&pi;, so <i>r</i> &times; <i>r</i> = 81 and <i>r</i> = 9. Circumference = 2 &times; &pi; &times; <i>r</i> = 2 &times; 9 &times; &pi; = 18&pi;. 9&pi; forgets to double the radius."}, {"q": "Given a rectangle with area 91 where the side lengths are positive integers greater than 1, find its perimeter.", "opts": ["40", "20", "184", "94"], "ci": 0, "exp": "Find two whole numbers greater than 1 that multiply to 91: 91 = 7 &times; 13. Perimeter = 2 &times; (7 + 13) = 2 &times; 20 = 40. 20 adds the sides only once, and 184 uses 1 and 91, which the problem does not allow."}, {"q": "A square&rsquo;<i>s</i> side length has the same length as the radius of a circle with circumference 24&pi;. What is the area of the square?", "opts": ["144", "576", "48", "24"], "ci": 0, "exp": "Circumference = 2 &times; &pi; &times; <i>r</i> = 24&pi;, so <i>r</i> = 12. The square&rsquo;<i>s</i> side is 12, so its area is 12 &times; 12 = 144. 576 uses the diameter (24) as the side."}, {"q": "What is the positive difference between the numerical value of circumference and the area of a circle with a diameter of 18? Express your answer in terms of &pi;.", "opts": ["63&pi;", "99&pi;", "306&pi;", "72&pi;"], "ci": 0, "exp": "The radius is 18 &divide; 2 = 9. Circumference = 2 &times; 9 &times; &pi; = 18&pi;. Area = 9 &times; 9 &times; &pi; = 81&pi;. Difference: 81&pi; &minus; 18&pi; = 63&pi;. 99&pi; adds them, and 306&pi; uses the diameter for the area (18 &times; 18 = 324, minus 18)."}, {"q": "Find the area of the circle where its radius is equivalent to the width of rectangle with perimeter 26 and length 9. Express your answer in terms of &pi;.", "opts": ["16&pi;", "8&pi;", "64&pi;", "81&pi;"], "ci": 0, "exp": "Perimeter = 2 &times; (9 + width) = 26, so 9 + width = 13 and the width is 4. The radius is 4, so area = 4 &times; 4 &times; &pi; = 16&pi;. 81&pi; uses the length (9) as the radius, and 8&pi; is the circumference."}, {"q": "A rectangle&rsquo;<i>s</i> area is numerically equivalent to a square&rsquo;<i>s</i> perimeter. If the side lengths of the rectangle are 10 and 14, what is the side length of the square?", "opts": ["35", "140", "12", "6"], "ci": 0, "exp": "The rectangle&rsquo;<i>s</i> area is 10 &times; 14 = 140. The square&rsquo;<i>s</i> perimeter is 4 &times; side = 140, so the side is 140 &divide; 4 = 35. 12 mixes up area and perimeter (the rectangle&rsquo;<i>s</i> perimeter is 48, and 48 &divide; 4 = 12)."}, {"q": "A right triangle has area 180. If one of the legs is 40, find the other leg.", "opts": ["9", "4.5", "18", "140"], "ci": 0, "exp": "For a right triangle, area = &frac12; &times; leg &times; leg. So &frac12; &times; 40 &times; other <i>leg</i> = 180, which means 20 &times; other <i>leg</i> = 180. Divide: 180 &divide; 20 = 9. 4.5 forgets the &frac12; (180 &divide; 40)."}, {"q": "A large square consists of 16 smaller squares (4 by 4) each with side length 5. Find the area of the large square.", "opts": ["400", "80", "100", "25"], "ci": 0, "exp": "Each small square has area 5 &times; 5 = 25, and there are 16 of them: 16 &times; 25 = 400. Another way: the big square&rsquo;<i>s</i> side is 4 &times; 5 = 20, and 20 &times; 20 = 400. 80 is the big square&rsquo;<i>s</i> perimeter."}, {"q": "The first circle has diameter 16. The second circle has a circumference equivalent to the sum of the numerical value of the first circle&rsquo;<i>s</i> circumference and area. Find the area of the second circle.", "opts": ["1600&pi;", "6400&pi;", "80&pi;", "400&pi;"], "ci": 0, "exp": "The first circle has radius 8: circumference = 16&pi; and area = 8 &times; 8 &times; &pi; = 64&pi;. Their sum is 80&pi;, so the second circle&rsquo;<i>s</i> circumference is 80&pi;. Then 2 &times; &pi; &times; <i>r</i> = 80&pi;, so <i>r</i> = 40. Area = 40 &times; 40 &times; &pi; = 1600&pi;. 6400&pi; uses 80 as the radius instead of the diameter.", "tag": "Challenge", "tagColor": "#f5a623"}, {"q": "An isosceles triangle has the same area as a rectangle with length 12 and width 5. If the legs of the triangle are 13 and the height is 12, what is the perimeter of the triangle?", "opts": ["36", "38", "31", "26"], "ci": 0, "exp": "The rectangle&rsquo;<i>s</i> area is 12 &times; 5 = 60, so the triangle&rsquo;<i>s</i> area is 60. &frac12; &times; base &times; 12 = 60 gives 6 &times; base = 60, so the base is 10. Perimeter = 13 + 13 + 10 = 36. (Check: the height splits the base into two 5<i>s</i>, and 5, 12, 13 is a right triangle.) 38 uses 12 as the base, and 26 adds only the two legs.", "tag": "Challenge", "tagColor": "#f5a623"}];
+
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp=a[i]; a[i]=a[j]; a[j]=tmp;
+  }
+  return a;
+}
+function identityOrder(){ var o=[]; for(var i=0;i<RAW_QUESTIONS.length;i++) o.push(i); return o; }
+function isValidOrder(arr){
+  if(!Array.isArray(arr) || arr.length!==RAW_QUESTIONS.length) return false;
+  var sorted = arr.slice().sort(function(a,b){return a-b;});
+  for(var i=0;i<sorted.length;i++) if(sorted[i]!==i) return false;
+  return true;
+}
+function loadOrder(){
+  try{
+    var raw = localStorage.getItem(ORDER_KEY);
+    if(!raw) return null;
+    var arr = JSON.parse(raw);
+    if(!isValidOrder(arr)) throw new Error('bad order');
+    return arr;
+  }catch(e){ localStorage.removeItem(ORDER_KEY); return null; }
+}
+function saveOrder(order){ try{ localStorage.setItem(ORDER_KEY, JSON.stringify(order)); }catch(e){} }
+function buildQuestions(raw, order){
+  var out=[];
+  for(var i=0;i<order.length;i++) out.push(raw[order[i]]);
+  return out;
+}
+var currentOrder = loadOrder() || identityOrder();
+var qs = buildQuestions(RAW_QUESTIONS, currentOrder);
+var pendingFreshMode = 'original';
+
+var state = {};
+
+function loadState() {
+  try {
+    var s = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null');
+    if (s && typeof s.cur === 'number' && s.answers && s.shuffles) {
+      state = s;
+    } else {
+      resetState();
+    }
+  } catch(e) {
+    localStorage.removeItem(QUIZ_KEY);
+    resetState();
+  }
+}
+function resetState() {
+  state = { cur: 0, answers: {}, shuffles: {}, showResults: false, timerTotalSec: null, timerStartedAt: null };
+}
+function saveState() {
+  localStorage.setItem(QUIZ_KEY, JSON.stringify(state));
+}
+
+function getShuffle(i) {
+  if (!state.shuffles[i]) {
+    var a = [0, 1, 2, 3];
+    for (var k = 3; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var t = a[k]; a[k] = a[j]; a[j] = t;
+    }
+    state.shuffles[i] = a;
+  }
+  return state.shuffles[i];
+}
+function getCSI(i) {
+  return getShuffle(i).indexOf(qs[i].ci);
+}
+
+function loadAttempts() {
+  return parseInt(localStorage.getItem(ATT_KEY) || '0', 10);
+}
+function renderAttempts(){
+  document.getElementById('qzAttemptsCount').textContent = loadAttempts();
+}
+
+var timerInterval = null;
+function formatTime(sec) {
+  sec = Math.max(0, Math.round(sec));
+  var m = Math.floor(sec / 60);
+  var s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+function renderTimer() {
+  var setupEl = document.getElementById('timerSetup');
+  var runningEl = document.getElementById('timerRunning');
+  var displayEl = document.getElementById('timerDisplay');
+  if (!state.timerStartedAt) { setupEl.style.display = 'flex'; runningEl.style.display = 'none'; return; }
+  setupEl.style.display = 'none'; runningEl.style.display = 'flex';
+  var elapsed = (Date.now() - state.timerStartedAt) / 1000;
+  var remaining = state.timerTotalSec - elapsed;
+  displayEl.classList.remove('warn', 'danger');
+  if (remaining <= 0) { displayEl.textContent = "Time's Up"; displayEl.classList.add('danger'); stopTimerInterval(); return; }
+  displayEl.textContent = formatTime(remaining);
+  if (remaining <= state.timerTotalSec * 0.1) displayEl.classList.add('danger');
+  else if (remaining <= state.timerTotalSec * 0.25) displayEl.classList.add('warn');
+}
+function startTimer() {
+  var input = document.getElementById('timerMinutesInput');
+  var minutes = parseFloat(input.value);
+  if (!minutes || minutes <= 0) minutes = 20;
+  state.timerTotalSec = Math.round(minutes * 60);
+  state.timerStartedAt = Date.now();
+  saveState();
+  renderTimer();
+  startTimerInterval();
+}
+function startTimerInterval() { stopTimerInterval(); timerInterval = setInterval(renderTimer, 1000); }
+function stopTimerInterval() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+function resetTimerForRestart(){
+  state.timerTotalSec = null;
+  state.timerStartedAt = null;
+  stopTimerInterval();
+}
+
+function updateNav() {
+  var ans = Object.keys(state.answers).length;
+  document.getElementById('nav-count').textContent = ans + ' / ' + qs.length;
+  document.getElementById('prog-fill').style.width = (ans / qs.length * 100).toFixed(1) + '%';
+  renderDots();
+}
+function toggleJump() {
+  var p = document.getElementById('dot-panel');
+  var b = document.getElementById('jump-btn');
+  if (p.style.display === 'none' || !p.style.display) {
+    p.style.display = 'block'; b.innerHTML = 'Hide &#9652;'; renderDots();
+  } else {
+    p.style.display = 'none'; b.innerHTML = 'Jump &#9662;';
+  }
+}
+function renderDots() {
+  var p = document.getElementById('dot-panel');
+  if (p.style.display !== 'block') return;
+  var h = '';
+  for (var i = 0; i < qs.length; i++) {
+    var bg = state.answers[i] === undefined ? '#d7dde6'
+           : (state.answers[i] === getCSI(i) ? '#185FA5' : '#E24B4A');
+    h += '<span class="dot" style="background:' + bg + ';" onclick="goToQ(' + i + ')">' + (i + 1) + '</span>';
+  }
+  if (Object.keys(state.answers).length === qs.length) {
+    h += '<br><span onclick="showResults()" style="display:inline-block;margin-top:6px;background:#1D9E75;color:#fff;padding:4px 16px;border-radius:12px;font-size:0.82rem;cursor:pointer;">Results</span>';
+  }
+  p.innerHTML = h;
+}
+function goToQ(i) {
+  state.cur = i; state.showResults = false; saveState(); render();
+  document.getElementById('dot-panel').style.display = 'none';
+  document.getElementById('jump-btn').innerHTML = 'Jump &#9662;';
+}
+
+function showResults() {
+  state.showResults = true;
+  localStorage.setItem(ATT_KEY, loadAttempts() + 1);
+  saveState(); render();
+}
+
+function render() {
+  if (state.showResults) { renderResults(); renderAttempts(); renderTimer(); return; }
+  document.getElementById('quizArea').style.display = 'block';
+  document.getElementById('resultsArea').style.display = 'none';
+  updateNav();
+
+  var i = state.cur;
+  var q = qs[i];
+  var isLast = (i === qs.length - 1);
+
+  document.getElementById('q-num').textContent = 'Question ' + (i + 1) + ' of ' + qs.length;
+
+  var tagEl = document.getElementById('q-tag-label');
+  if (q.tag) { tagEl.style.display='inline-block'; tagEl.textContent = q.tag; tagEl.style.background = q.tagColor || '#1D9E75'; } else { tagEl.style.display='none'; }
+
+  var pb = document.getElementById('passage-box');
+  if (q.passage) { pb.style.display='block'; pb.innerHTML = q.passage; } else { pb.style.display='none'; }
+
+  var cb = document.getElementById('context-box');
+  if (q.context) { cb.style.display='block'; cb.innerHTML = q.context; } else { cb.style.display='none'; }
+
+  document.getElementById('q-text').innerHTML = q.q;
+
+  var sh = getShuffle(i);
+  var ans = state.answers[i];
+  var csi = getCSI(i);
+  var html = '';
+  for (var s = 0; s < 4; s++) {
+    var oi = sh[s];
+    var cls = 'opt-btn';
+    var dis = '';
+    if (ans !== undefined) {
+      dis = 'disabled';
+      if (s === csi) cls += ' correct';
+      else if (s === ans) cls += ' wrong';
+    }
+    html += '<button class="' + cls + '" ' + dis + ' onclick="pick(' + i + ',' + s + ')">' + q.opts[oi] + '</button>';
+  }
+  document.getElementById('opts-area').innerHTML = html;
+
+  var eb = document.getElementById('exp-box');
+  if (ans !== undefined && ans !== csi) {
+    eb.style.display = 'block';
+    eb.innerHTML = q.exp;
+  } else {
+    eb.style.display = 'none';
+  }
+
+  document.getElementById('next-btn').textContent = isLast ? 'See Results →' : 'Next';
+  document.querySelector('.prev-btn').disabled = (i === 0);
+  renderAttempts();
+  renderTimer();
+}
+
+function renderResults() {
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('resultsArea').style.display = 'block';
+  updateNav();
+
+  var c = 0, w = 0, sk = 0;
+  for (var i = 0; i < qs.length; i++) {
+    if (state.answers[i] === undefined) sk++;
+    else if (state.answers[i] === getCSI(i)) c++;
+    else w++;
+  }
+  document.getElementById('results-summary').innerHTML =
+    '<span style="color:#1D9E75;font-weight:700;">' + c + '</span> correct &nbsp;' +
+    '<span style="color:#E24B4A;font-weight:700;">' + w + '</span> wrong &nbsp;' +
+    '<span style="color:#888;font-weight:700;">' + sk + '</span> skipped';
+
+  var html = '';
+  for (var i = 0; i < qs.length; i++) {
+    var a = state.answers[i];
+    var label, bg, tc;
+    if (a === undefined)              { label = 'Skipped'; bg = '#d7dde6'; tc = '#555'; }
+    else if (a === getCSI(i))         { label = 'Correct'; bg = '#E1F5EE'; tc = '#085041'; }
+    else                              { label = 'Wrong';   bg = '#FCEBEB'; tc = '#501313'; }
+    html += '<div class="results-card" onclick="goToQ(' + i + ')">' +
+            '<span style="font-size:0.92rem;font-weight:600;color:#333;">Q' + (i+1) + '</span>' +
+            '<span style="padding:3px 12px;border-radius:12px;font-size:0.82rem;font-weight:600;background:' + bg + ';color:' + tc + ';">' + label + '</span>' +
+            '</div>';
+  }
+  document.getElementById('results-cards').innerHTML = html;
+}
+
+function pick(qi, si) {
+  if (state.answers[qi] !== undefined) return;
+  state.answers[qi] = si;
+  saveState(); render();
+}
+function go(dir) {
+  if (dir === 1 && state.cur === qs.length - 1) { showResults(); return; }
+  state.cur = Math.max(0, Math.min(qs.length - 1, state.cur + dir));
+  saveState(); render();
+}
+function retryWrong() {
+  var first = -1;
+  for (var i = 0; i < qs.length; i++) {
+    if (state.answers[i] !== undefined && state.answers[i] !== getCSI(i)) {
+      if (first === -1) first = i;
+      delete state.answers[i];
+    }
+  }
+  resetTimerForRestart();
+  if (first !== -1) {
+    state.cur = first; state.showResults = false; saveState(); render();
+  } else {
+    saveState(); render();
+  }
+}
+function copyRes() {
+  var lines = [QUIZ_LABEL];
+  for (var i = 0; i < qs.length; i++) {
+    var a = state.answers[i];
+    lines.push('Q' + (i + 1) + ': ' +
+      (a === undefined ? 'Skipped' : a === getCSI(i) ? 'Correct' : 'Wrong'));
+  }
+  var txt = lines.join('\n');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).catch(function() { fallbackCopy(txt); });
+  } else {
+    fallbackCopy(txt);
+  }
+}
+function fallbackCopy(txt) {
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+}
+
+function openFreshModal(mode){
+  pendingFreshMode = mode;
+  var titleEl = document.getElementById('freshModalTitle');
+  var textEl = document.getElementById('freshModalText');
+  if(mode==='random'){
+    titleEl.textContent = 'Start Fresh (Random Order)?';
+    textEl.textContent = 'Questions will be reshuffled into a new random order, and all progress will be cleared. This cannot be undone.';
+  } else {
+    titleEl.textContent = 'Start Fresh (Original Order)?';
+    textEl.textContent = 'Questions will return to their original order, and all progress will be cleared. This cannot be undone.';
+  }
+  document.getElementById('freshModal').classList.add('show');
+}
+function openFreshModalOriginal(){ openFreshModal('original'); }
+function openFreshModalRandom(){ openFreshModal('random'); }
+function closeFreshModal(){ document.getElementById('freshModal').classList.remove('show'); }
+function confirmFresh(){
+  currentOrder = (pendingFreshMode==='random') ? shuffle(identityOrder()) : identityOrder();
+  saveOrder(currentOrder);
+  qs = buildQuestions(RAW_QUESTIONS, currentOrder);
+  resetState();
+  resetTimerForRestart();
+  saveState();
+  closeFreshModal();
+  render();
+}
+
+window.pick = pick;
+window.go = go;
+window.goToQ = goToQ;
+window.toggleJump = toggleJump;
+window.retryWrong = retryWrong;
+window.copyRes = copyRes;
+window.openFreshModalOriginal = openFreshModalOriginal;
+window.openFreshModalRandom = openFreshModalRandom;
+window.closeFreshModal = closeFreshModal;
+window.confirmFresh = confirmFresh;
+window.showResults = showResults;
+window.startTimer = startTimer;
+
+loadState(); saveState(); render(); renderTimer(); renderAttempts();
+if (state.timerStartedAt) startTimerInterval();
+
+})();
+</script>
+</body>
+</html>
